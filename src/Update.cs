@@ -67,7 +67,8 @@ partial class Window{
     if(Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant()!=expected)throw new IOException("Контрольная сумма не совпала. Обновление отменено.");
    }
    // a running exe can be renamed but not overwritten: move it aside, put the new one in its place
-   if(File.Exists(old))File.Delete(old);
+   // a leftover .old can still be locked (a running copy, antivirus): then park this one under a fresh name
+   try{if(File.Exists(old))File.Delete(old);}catch(Exception e) when(e is IOException||e is UnauthorizedAccessException){old=exePath+"."+Environment.TickCount64+".old";}
    File.Move(exePath,old);
    try{File.Move(tmp,exePath);}catch{File.Move(old,exePath);throw;}
    Process.Start(new ProcessStartInfo(exePath,"--updated "+Environment.ProcessId){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exePath)});
@@ -83,6 +84,8 @@ partial class Window{
   if(args.Length!=2||args[0]!="--updated"||!int.TryParse(args[1],out var pid))return;
   justUpdated=true;
   try{using var p=Process.GetProcessById(pid);p.WaitForExit(15000);}catch{}
-  for(int i=0;i<10;i++)try{var old=Environment.ProcessPath+".old";if(File.Exists(old))File.Delete(old);break;}catch{Thread.Sleep(300);}
+  var exe=Environment.ProcessPath;
+  foreach(var old in Directory.GetFiles(Path.GetDirectoryName(exe),Path.GetFileName(exe)+".*old"))
+   for(int i=0;i<10;i++)try{File.Delete(old);break;}catch{Thread.Sleep(300);}
  }
 }

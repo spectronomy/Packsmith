@@ -7,3 +7,4 @@ src/bundle.js
 src/credits.txt
 *.exe.old
 *.exe.download
+*.old
