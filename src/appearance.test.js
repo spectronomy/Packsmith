@@ -34,9 +34,9 @@ test('text and action colors remain readable on panel backgrounds',()=>{
  }
 })
 test('each version starts collapsed and the current release is identified once',()=>{
- const html=changelog(String,{app:'0.5.0'},icon)
- assert.equal(html.match(/<summary>/g).length,6)
+ const html=changelog(String,{app:'0.5.1'},icon)
+ assert.equal(html.match(/<summary>/g).length,7)
  assert.doesNotMatch(html,/<details[^>]*\bopen\b/)
  assert.equal(html.match(/class="installed"/g).length,1)
- assert.match(html,/<details class="currentRelease"><summary><span class="releaseVersion">0\.5\.0<\/span>/)
+ assert.match(html,/<details class="currentRelease"><summary><span class="releaseVersion">0\.5\.1<\/span>/)
 })

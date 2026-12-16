@@ -401,7 +401,7 @@ function applyFilter(first=true){
  const pills=$('#subcats');pills.hidden=!kind
  if(kind){
   const count={};for(const k of catalog){const n=names.get(k);if(n.type===category.value)count[n.sub||'other']=(count[n.sub||'other']||0)+1}
-  pills.innerHTML=[['all','Все'],...subcategories[kind],['other','Прочее']].filter(([v])=>v==='all'||count[v]).map(([v,l])=>'<button data-a="subcat" data-v="'+v+'" class="'+(v===sub?'on':'')+'" aria-pressed="'+(v===sub)+'">'+esc(l)+(v==='all'?'':'<small>'+count[v]+'</small>')+'</button>').join('')
+  const s=$('#subcat');s.innerHTML=[['all','Все подкатегории'],...subcategories[kind],['other','Прочее']].filter(([v])=>v==='all'||count[v]).map(([v,l])=>'<option value="'+v+'">'+esc(l)+(v==='all'?'':' · '+count[v])+'</option>').join('');s.value=sub;syncPicker(s)
  }
  if(first){selected.clear();key=filtered[0]||'';variant=0;reset(names.get(key)?.item)}
  if(!selected.size&&key&&filtered.includes(key))selected.add(key)
@@ -731,7 +731,6 @@ async function act(a,b){
   selectPack(+b.closest('[data-card]').dataset.card);await replace(!key.endsWith('.png'));break
  }
  case 'packmenu':packMenu(b,+b.closest('[data-pack]').dataset.pack);break
- case 'subcat':sub=b.dataset.v;applyFilter();studio.schedule();break
  case 'group':{const h=b.dataset.k;if(openGroups.has(h))openGroups.delete(h);else openGroups.add(h);applyFilter(false);break}
  case 'allres':filter.value='all';applyFilter(false);studio.schedule();break
  case 'newtab':{
@@ -906,6 +905,7 @@ function searchCatalog(){if(studio.special)studio.open('view');applyFilter();stu
 query.oninput=()=>{clearTimeout(debounce);debounce=setTimeout(searchCatalog,140)}
 category.innerHTML=options(categories,'all');filter.innerHTML=options(filters,'all')
 category.onchange=filter.onchange=searchCatalog
+$('#subcat').onchange=e=>{sub=e.target.value;applyFilter();studio.schedule()}
 $('#list').onscroll=renderList
 document.addEventListener('auxclick',e=>{const el=e.target.closest('[data-index]');if(el&&e.button===1)selectKey(+el.dataset.index,e)})
 document.addEventListener('pointerdown',e=>{if(e.button===1&&e.target.closest('[data-tab],[data-index]'))e.preventDefault()})

@@ -874,13 +874,10 @@ dialog:has(.conflictPair){width:min(920px,92vw)}
 #scope svg{color:var(--link);flex:none}
 #scope button{min-height:24px;padding:0 8px;font-size:12px;color:var(--link)}
 #scope[hidden]{display:none}
-/* subcategory pills under the filters */
-#subcats{display:flex;gap:5px;margin:0 13px 9px;overflow-x:auto;scrollbar-width:none;flex:none}
+/* subcategory dropdown under the filters, full width */
+#subcats{display:flex;margin:0 13px 9px}
 #subcats[hidden]{display:none}
-#subcats button{flex:none;min-height:26px;padding:0 9px;gap:5px;font-size:12px;border-radius:13px;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}
-#subcats button small{font-size:10.5px;opacity:.65}
-#subcats button:hover{color:var(--hi)}
-#subcats button.on{color:var(--link);background:var(--selected);box-shadow:inset 0 0 0 1px var(--selection-edge)}
+#subcats .picker{flex:1;min-width:0;height:30px}
 /* numbered groups: collapsed head with a count, open members indented */
 .row .fold{flex:none;width:18px;height:22px;min-height:0;padding:0;margin-right:-4px;color:var(--dim)}
 .row .fold svg{transition:transform .15s}

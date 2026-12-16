@@ -1,4 +1,4 @@
-# Packsmith 0.5.0 для Windows x64
+# Packsmith 0.5.1 для Windows x64
 
 Локальный редактор ресурс-паков Minecraft Java. Откройте Packsmith.exe. Программа использует установленный Microsoft Edge WebView2 Runtime. В комплект EXE входит .NET. Для трёхмерного просмотра нужен WebGL 2.
 
