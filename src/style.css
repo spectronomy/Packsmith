@@ -696,7 +696,8 @@ dialog:has(.paint){width:min(780px,94vw)}
 .codegrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(240px,1fr);flex:1;min-height:0}
 .codepane{min-width:0;overflow:hidden}
 .codepane .cm-editor{height:100%;outline:none;background:var(--base);color:var(--ink)}
-.codepane .cm-scroller,.codepane .cm-scroller *{font-family:Consolas,monospace!important;font-size:13px!important;line-height:1.65}
+.codepane .cm-scroller,.codepane .cm-scroller *{font-family:Consolas,monospace!important;font-size:var(--code-size,13px)!important;line-height:1.65}
+:root[data-code=pixel] .codepane .cm-scroller,:root[data-code=pixel] .codepane .cm-scroller *{font-family:var(--pixel),Consolas,monospace!important;font-synthesis:none;letter-spacing:0}
 .codepane .cm-content{padding-block:14px;caret-color:var(--ink)}
 .codepane .cm-gutters,.codepane .cm-panels{background:var(--rail);border-color:var(--line);color:var(--dim)}
 .codepane .cm-activeLine,.codepane .cm-activeLineGutter{background:var(--hover)}

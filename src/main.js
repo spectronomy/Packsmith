@@ -12,6 +12,7 @@ import {pickFace} from './render'
 import {House,Network,AlertCircle,ArrowUp,ArrowDown,Columns2} from 'lucide'
 import {glyphs,ttf} from './mcfont'
 import {pixel,brands} from './pixelicons'
+import {EditorView} from '@codemirror/view'
 const icons={House,Network,AlertCircle,ArrowUp,ArrowDown,Columns2,Sparkles,RefreshCw,Brush,Eraser,PaintBucket,Pipette,Pencil,ZoomIn,ZoomOut,Settings,Bold,Italic,Underline,Strikethrough,RemoveFormatting,ChevronLeft,Globe,CloudDownload,List,Folder,ChevronRight,CheckCircle2,Box,Boxes,FilePlus,FolderOpen,FolderPlus,FileArchive,Save,Undo2,Redo2,Download,Star,Plus,Search,SlidersHorizontal,MoreHorizontal,Image,LayoutGrid,Hand,Grid3X3,RotateCcw,Expand,Sun,Play,Pause,Check,ArrowLeftRight,ChevronDown,PanelLeft,PanelRight,Copy,Clock3,History,Trash2,Package,Square,Layers,Eye,FileJson,MousePointer2,ArrowRight,Monitor,BookOpen,Info,X,Focus,Pin,Palette}
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)]
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
@@ -35,12 +36,30 @@ const prefs={
  subcats:['Каталог','Подкатегории ванильных ресурсов',{on:'Показывать',off:'Скрыть'},'on'],
  newTab:['Вкладки','Кнопка «+»',{ask:'Спрашивать',copy:'Копия вкладки',project:'Новый проект'},'ask'],
  lastTab:['Вкладки','Закрытие последней вкладки',{home:'Открывает главную',keep:'Оставляет пустую сборку'},'home'],
+ codeFont:['Редактор кода','Шрифт кода',{pixel:'Minecraft',mono:'Моноширинный'},'pixel'],
+ codeZoom:['Редактор кода','Масштаб (Ctrl + колесо или Ctrl +/− в редакторе)',{80:'80%',100:'100%',125:'125%',150:'150%',200:'200%'},'100'],
  stage:['Предпросмотр','Фон сцены',{theme:'Цвет темы',gray:'Серый',light:'Светлый',black:'Чёрный'},'theme'],
  spin:['Предпросмотр','Автовращение при запуске',{off:'Выключено',on:'Включено'},'off'],
  grid3d:['Предпросмотр','Сетка под моделью',{on:'Показывать',off:'Скрыть'},'on'],
 }
 const stages={theme:'',gray:'#373737',light:'#858585',black:'#111111'}
 const pref=k=>preference(prefs[k][2],localStorage.getItem(k),prefs[k][3])
+const needMc=()=>look('font')!=='sans'||pref('codeFont')==='pixel'
+// code size: the Minecraft font only scales by whole screen pixels per font pixel, so each zoom step adds one
+function codeLook(r){
+ const levels=Object.keys(prefs.codeZoom[2]),step=levels.indexOf(pref('codeZoom'))-levels.indexOf(prefs.codeZoom[3])
+ const z=+pref('codeZoom')/100,d=devicePixelRatio,px=pref('codeFont')==='pixel'
+ r.dataset.code=pref('codeFont')
+ r.style.setProperty('--code-size',px?8*Math.max(2,Math.round(1.75*d)+step)/d+'px':13*z+'px')
+ for(const el of document.querySelectorAll('.codepane .cm-editor')){const v=EditorView.findFromDOM(el);if(!v)continue;if(v.viewState)v.viewState.mustMeasureContent=true;v.requestMeasure()}
+}
+function zoomCode(step){
+ const levels=Object.keys(prefs.codeZoom[2]),i=levels.indexOf(pref('codeZoom'))
+ const next=step?levels[Math.max(0,Math.min(levels.length-1,i+step))]:prefs.codeZoom[3]
+ if(next===pref('codeZoom'))return
+ localStorage.setItem('codeZoom',next);codeLook(document.documentElement);if(pref('codeFont')==='pixel')loadMcFont()
+ toast('Масштаб кода '+next+'%')
+}
 const look=k=>preference({theme:themes,font:fonts,skin:skins}[k],localStorage.getItem(k),defaults[k])
 let mcFont=null
 // Minecraft's own font, built from the installed client; Pixelify Sans stays the fallback
@@ -67,7 +86,7 @@ function skinPreviews(root){
  }
 }
 function applyLook(){
- const r=document.documentElement,t=look('theme');applyPalette(r,t);r.dataset.font=look('font');r.dataset.icons=pref('icons');r.dataset.glow=pref('glow');r.style.setProperty('--stage',stages[pref('stage')]);player.skin=skins[look('skin')][1];pixelGrid()
+ const r=document.documentElement,t=look('theme');applyPalette(r,t);r.dataset.font=look('font');r.dataset.icons=pref('icons');r.dataset.glow=pref('glow');r.style.setProperty('--stage',stages[pref('stage')]);player.skin=skins[look('skin')][1];pixelGrid();codeLook(r)
  rpc('chrome',{dark:t!=='light',color:themes[t].rail}).catch(()=>{})
 }
 function fontNote(f){return f==='sans'?'Geist для интерфейса, моноширинный шрифт для кода.':document.documentElement.dataset.mc?'Minecraft '+document.documentElement.dataset.mc+' · Код и пути остаются моноширинными.':'Для пиксельного текста используется Pixelify Sans, пока нет шрифта из клиента.'}
@@ -781,7 +800,7 @@ async function act(a,b){
  case 'theme':case 'font':case 'skin':{
   localStorage.setItem(a,b.dataset.v);applyLook()
   if(a==='font'){categoryLabel();adaptSearch()}
-  if(look('font')!=='sans')loadMcFont()
+  if(needMc())loadMcFont()
   const redraw=()=>{
    const sheet=dlg.querySelector('.settings')
    if(!sheet||!dlg.open)return
@@ -799,6 +818,7 @@ async function act(a,b){
   else localStorage.setItem(b.dataset.k,b.dataset.v)
   applyLook()
   const k=a==='pref'?b.dataset.k:''
+  if(needMc())loadMcFont()
   if(!k||['icons','packOnly','groups','subcats'].includes(k))rerender()
   if(!k||k==='spin'){view.spin=pref('spin')==='on';tools()}
   if(!k||k==='grid3d')$('#grid').hidden=pref('grid3d')==='off'
@@ -905,6 +925,9 @@ function searchCatalog(){if(studio.special)studio.open('view');applyFilter();stu
 query.oninput=()=>{clearTimeout(debounce);debounce=setTimeout(searchCatalog,140)}
 category.innerHTML=options(categories,'all');filter.innerHTML=options(filters,'all')
 category.onchange=filter.onchange=searchCatalog
+// Ctrl+wheel and Ctrl +/−/0 zoom the code editor only
+document.addEventListener('wheel',e=>{if(e.ctrlKey&&e.target.closest?.('.codepane')){e.preventDefault();zoomCode(e.deltaY<0?1:-1)}},{passive:false})
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&!e.altKey&&document.activeElement?.closest?.('.codepane')&&['=','+','-','0'].includes(e.key)){e.preventDefault();e.stopPropagation();zoomCode(e.key==='0'?0:e.key==='-'?-1:1)}},true)
 $('#subcat').onchange=e=>{sub=e.target.value;applyFilter();studio.schedule()}
 $('#list').onscroll=renderList
 document.addEventListener('auxclick',e=>{const el=e.target.closest('[data-index]');if(el&&e.button===1)selectKey(+el.dataset.index,e)})
@@ -922,7 +945,7 @@ for(let [id,ic,title] of [['add','Plus','Добавить пак'],['filter','Sl
 async function boot(){
  chromeIcons();view.spin=pref('spin')==='on';$('#grid').hidden=pref('grid3d')==='off'
  info=await rpc('init');home();loadCovers()
- if(look('font')!=='sans')loadMcFont().then(()=>{if(dlg.open&&dlg.querySelector('.fontSample'))dlg.querySelector('.fontSample').textContent=fontNote(look('font'))})
+ if(needMc())loadMcFont().then(()=>{if(dlg.open&&dlg.querySelector('.fontSample'))dlg.querySelector('.fontSample').textContent=fontNote(look('font'))})
  if(info.updated)act('changes')
  setTimeout(()=>checkUpdate(false),4000)
  rpc('remoteVersions').then(r=>{info.remote=r;if($('#versions'))header()}).catch(()=>{})
