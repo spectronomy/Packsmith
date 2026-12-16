@@ -10,7 +10,8 @@ namespace Packsmith;
 // Self-update from GitHub releases: the release must carry Packsmith.exe and Packsmith.exe.sha256
 partial class Window{
  const string Repo="spectronomy/Packsmith";
- static readonly Version Current=Norm(Assembly.GetExecutingAssembly().GetName().Version);
+ // a property, not a field: Online.cs reads it from its own static initializer, and field order across partial files is undefined
+ static Version Current=>Norm(Assembly.GetExecutingAssembly().GetName().Version);
  static readonly HttpClient updates=new(new HttpClientHandler{AllowAutoRedirect=true,MaxAutomaticRedirections=5}){
   Timeout=TimeSpan.FromMinutes(15),DefaultRequestHeaders={{"User-Agent","Packsmith/"+Current+" (update check)"}}
  };
