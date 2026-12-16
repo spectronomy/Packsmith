@@ -891,3 +891,4 @@ dialog:has(.conflictPair){width:min(920px,92vw)}
 .nav button.store.cf{--b:#f16436}
 :root:not([data-glow=off]) .nav button.store{color:color-mix(in srgb,var(--b) 70%,var(--hi));background:color-mix(in srgb,var(--b) 10%,transparent)}
 :root:not([data-glow=off]) .nav button.store:hover{color:var(--hi);background:color-mix(in srgb,var(--b) 18%,transparent)}
+:root[data-icons=pixel] :is(.find input,#query){padding-left:38px}

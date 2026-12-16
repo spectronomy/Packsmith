@@ -16,9 +16,21 @@ import {EditorView} from '@codemirror/view'
 const icons={House,Network,AlertCircle,ArrowUp,ArrowDown,Columns2,Sparkles,RefreshCw,Brush,Eraser,PaintBucket,Pipette,Pencil,ZoomIn,ZoomOut,Settings,Bold,Italic,Underline,Strikethrough,RemoveFormatting,ChevronLeft,Globe,CloudDownload,List,Folder,ChevronRight,CheckCircle2,Box,Boxes,FilePlus,FolderOpen,FolderPlus,FileArchive,Save,Undo2,Redo2,Download,Star,Plus,Search,SlidersHorizontal,MoreHorizontal,Image,LayoutGrid,Hand,Grid3X3,RotateCcw,Expand,Sun,Play,Pause,Check,ArrowLeftRight,ChevronDown,PanelLeft,PanelRight,Copy,Clock3,History,Trash2,Package,Square,Layers,Eye,FileJson,MousePointer2,ArrowRight,Monitor,BookOpen,Info,X,Focus,Pin,Palette}
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)]
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+// pixel icons are 2-unit blocks on a 24 grid: one block is drawn as big as one pixel of the Minecraft font
+// (whole screen pixels, so edges stay even); tiny icons get 1 screen pixel per block. The few odd-aligned
+// icons are shifted onto the grid, and crisp edges stay off only where 1-unit details would land between pixels
+const grids=new Map()
+function pixelGrid24(name){
+ if(!grids.has(name)){const p=new Set((pixel[name].match(/-?\d+(\.\d+)?/g)||[]).map(n=>Math.abs(n)%2));grids.set(name,p.size>1?'fine':p.has(1)?'odd':'even')}
+ return grids.get(name)
+}
+function pixelIcon(name,size){
+ const d=devicePixelRatio,fit=Math.round(size*d/12),k=size<=12?Math.max(1,fit):Math.max(Math.round(1.75*d),fit),css=+(12*k/d).toFixed(3),g=pixelGrid24(name)
+ return '<svg class="px" fill="currentColor" shape-rendering="'+(g!=='fine'||k%2===0?'crispEdges':'auto')+'" viewBox="'+(g==='odd'?'1 1':'0 0')+' 24 24" width="'+css+'" height="'+css+'" style="width:'+css+'px;height:'+css+'px">'+pixel[name]+'</svg>'
+}
 const icon=(name,size=16)=>{
  if(brands[name])return '<svg class="mark '+name+'" fill="currentColor" viewBox="0 0 24 24" width="'+size+'" height="'+size+'"><path d="'+brands[name]+'"/></svg>'
- if(document.documentElement.dataset.icons==='pixel'&&pixel[name])return '<svg fill="currentColor" shape-rendering="crispEdges" viewBox="0 0 24 24" width="'+size+'" height="'+size+'">'+pixel[name]+'</svg>'
+ if(document.documentElement.dataset.icons==='pixel'&&pixel[name])return pixelIcon(name,size)
  let [tag,attrs,children]=icons[name]||Box
  return '<svg fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="'+size+'" height="'+size+'">'+children.map(([t,a])=>'<'+t+' '+Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'}
 const btn=(a,ic,text='',title='',cls='',disabled=false)=>'<button data-a="'+a+'" aria-label="'+esc(title||text)+'" title="'+esc(title||text)+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+(ic?icon(ic):'')+esc(text)+'</button>'
