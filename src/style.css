@@ -501,14 +501,23 @@ dialog:has(#exportBody) .dialogActions{margin-top:12px}
 #namePreview,#descPreview{font-family:var(--pixel);letter-spacing:0}
 #descPreview{color:#aaa}
 /* Settings sheet */
-.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px;margin:0 0 20px}
-.theme{flex-direction:column;align-items:stretch;gap:8px;padding:6px 6px 8px;height:auto;border:1px solid var(--line);border-radius:10px;white-space:normal;text-align:left;font-size:12.5px}
+/* themes: dark and light on one row, the five colored ones on the next, same outer edges */
+.themes{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;margin:0 0 20px}
+.theme{grid-column:span 2;flex-direction:column;align-items:stretch;gap:7px;padding:5px 5px 7px;height:auto;border:1px solid var(--line);border-radius:10px;white-space:normal;text-align:left;font-size:12.5px;transition:border-color var(--fast),background-color var(--fast)}
+.theme.base{grid-column:span 5}
+.theme:hover{border-color:var(--edge);background:rgb(var(--fg) / 0.025)}
 .theme.on{border-color:var(--accent);background:rgb(var(--fg) / 0.04);box-shadow:0 0 0 1px var(--accent)}
-.swatch{height:58px;border-radius:6px;background:var(--s-bg);border:1px solid #8882;display:grid;grid-template-columns:28% 1fr;overflow:hidden}
-.swatch i{background:color-mix(in srgb,var(--s-ink) 6%,var(--s-bg));border-right:1px solid color-mix(in srgb,var(--s-ink) 12%,transparent)}
-.swatch em{display:flex;flex-direction:column;justify-content:space-between;padding:9px 8px 8px}
-.swatch em span{display:block;width:62%;height:5px;border-radius:2px;background:color-mix(in srgb,var(--s-ink) 70%,var(--s-bg))}
-.swatch em b{align-self:flex-end;width:34px;height:12px;border-radius:3px;background:var(--s-accent)}
+/* a tiny Packsmith window: sidebar, title, pack tiles, primary button */
+.swatch{display:flex;height:62px;border-radius:6px;overflow:hidden;background:var(--s-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--s-ink) 13%,transparent)}
+.sw-side{flex:0 0 22%;max-width:44px;display:flex;flex-direction:column;gap:5px;padding:9px 6px;background:var(--s-chrome);border-right:1px solid color-mix(in srgb,var(--s-ink) 10%,transparent)}
+.sw-side i{height:3px;border-radius:2px;background:color-mix(in srgb,var(--s-ink) 30%,transparent)}
+.sw-side i:first-child{background:color-mix(in srgb,var(--s-ink) 80%,transparent)}
+.sw-side i:last-child{width:60%}
+.sw-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;padding:8px 8px 7px}
+.sw-top{height:4px;width:46%;border-radius:2px;background:color-mix(in srgb,var(--s-ink) 85%,transparent)}
+.sw-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(11px,1fr));grid-auto-rows:11px;gap:4px;height:11px;overflow:hidden}
+.sw-tiles i{border-radius:3px;background:color-mix(in srgb,var(--s-ink) 11%,var(--s-bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--s-ink) 9%,transparent)}
+.sw-btn{align-self:flex-end;margin-top:auto;width:24px;height:9px;border-radius:3px;background:var(--s-accent)}
 .theme .label{display:flex;justify-content:space-between;align-items:center;padding:0 3px;color:var(--text)}
 .theme.on .label{color:var(--hi)}
 .segmented{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:rgb(var(--fg) / 0.03);margin:8px 0 6px}
