@@ -1,3 +1,4 @@
+import {tr} from './i18n.js'
 import * as T from 'three'
 import {resolve} from './models'
 const rad=Math.PI/180
@@ -163,7 +164,7 @@ async function build(pack,key,get,mode,variant){
  const src=k=>get(pack,k)
  const list=flat?[info.primary]:[...info.textures]
  await Promise.all(list.map(async k=>{
-  let p=src(k),img=await bitmap(p?.image(k))
+  let p=src(k),img=await bitmap(k.endsWith('.png')&&p?.image(k))
   if(!img)return
   const anim=src(k+'.mcmeta')?.json(k+'.mcmeta')?.animation
   maps.set(k,texture(img,anim,ticks))
@@ -173,7 +174,7 @@ async function build(pack,key,get,mode,variant){
   const id=k+'|'+tint
   if(!mats.has(id)){
    const map=maps.get(k)
-   if(!map&&!info.issues.includes('Не хватает текстур'))info.issues.push('Не хватает текстур')
+   if(!map&&!info.issues.includes(tr("Не хватает текстур")))info.issues.push(tr("Не хватает текстур"))
    let color=map?tint?(/water/.test(k)?0x477fe6:0x91bd59):0xffffff:0xcb42b5
    const cfg={color,map:map||null,side:T.DoubleSide,transparent:true,alphaTest:.03}
    mats.set(id,flat?new T.MeshBasicMaterial(cfg):new T.MeshLambertMaterial(cfg))
@@ -280,9 +281,9 @@ export function remove(el){const o=slots.get(el);if(o){o.gone=true;o.model?.disp
 export async function show(el,pack,key,get,mode='3d',variant=0,small=false){
  remove(el)
  if(!renderer){
-  let k=resolve(pack,key,get,variant).primary,url=get(pack,k)?.image(k)
+  let k=resolve(pack,key,get,variant).primary,url=k.endsWith('.png')&&get(pack,k)?.image(k)
   el.style.background=url?'url('+url+') no-repeat center / contain':''
-  el.title='WebGL недоступен. Режим 2D';return
+  el.title=tr("WebGL недоступен. Режим 2D");return
  }
  const o={small};slots.set(el,o)
  try{
@@ -307,7 +308,9 @@ function draw(time){
  if(spinning&&lastSpin!==null)turn=(turn+Math.min(50,time-lastSpin)*.00075)%(2*Math.PI)
  dirty=false;canSpin=false;visibleAnimations.length=0
  renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true)
+ const overlay=canvas.closest('dialog')
  for(const [el,o] of slots){
+  if(overlay&&!overlay.contains(el))continue
   const m=o.model;if(!m?.drawn||!el.isConnected)continue
   let {left:x,top:y,width:w,height:h}=el.getBoundingClientRect()
   if(w<1||h<1||x+w<0||x>innerWidth||y+h<0||y>innerHeight)continue

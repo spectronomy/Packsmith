@@ -26,10 +26,10 @@ partial class Window{
   req.Headers.Accept.ParseAdd("application/vnd.github+json");
   using var reply=await updates.SendAsync(req);
   if(reply.StatusCode==HttpStatusCode.NotFound)return new{current=Current.ToString()};
-  if(!reply.IsSuccessStatusCode)throw new IOException("GitHub вернул ошибку "+(int)reply.StatusCode+". Повторите позже.");
+  if(!reply.IsSuccessStatusCode)throw new IOException(Ui.T("GitHub вернул ошибку ","GitHub returned error ")+(int)reply.StatusCode+Ui.T(". Повторите позже.",". Try again later."));
   using var doc=JsonDocument.Parse(await reply.Content.ReadAsStringAsync());
   var r=doc.RootElement;var tag=Str(r,"tag_name")??"";
-  if(!Version.TryParse(tag.TrimStart('v','V'),out var v))throw new IOException("Непонятный номер версии: "+tag);
+  if(!Version.TryParse(tag.TrimStart('v','V'),out var v))throw new IOException(Ui.T("Непонятный номер версии: ","Unrecognized version number: ")+tag);
   string exe=null,sha=null;long size=0;
   foreach(var a in r.GetProperty("assets").EnumerateArray()){
    string name=Str(a,"name"),url=Str(a,"browser_download_url");
@@ -44,13 +44,13 @@ partial class Window{
  }
 
  async Task<object> InstallUpdate(){
-  var u=pending??throw new IOException("Сначала проверьте обновления.");
-  if(transfer!=null)throw new IOException("Дождитесь завершения загрузки.");
+  var u=pending??throw new IOException(Ui.T("Сначала проверьте обновления.","Check for updates first."));
+  if(transfer!=null)throw new IOException(Ui.T("Дождитесь завершения загрузки.","Wait for the download to finish."));
   string exePath=Environment.ProcessPath,tmp=exePath+".download",old=exePath+".old";
   using var cancel=new CancellationTokenSource(TimeSpan.FromMinutes(15));transfer=cancel;
   try{
    var expected=Regex.Match(await updates.GetStringAsync(u.sha,cancel.Token),"[a-fA-F0-9]{64}").Value.ToLowerInvariant();
-   if(expected.Length!=64)throw new IOException("В релизе нет контрольной суммы.");
+   if(expected.Length!=64)throw new IOException(Ui.T("В релизе нет контрольной суммы.","The release is missing a checksum."));
    using(var reply=await updates.GetAsync(u.exe,HttpCompletionOption.ResponseHeadersRead,cancel.Token)){
     reply.EnsureSuccessStatusCode();
     using var input=await reply.Content.ReadAsStreamAsync(cancel.Token);
@@ -59,12 +59,12 @@ partial class Window{
     byte[] buf=new byte[81920];long done=0,last=0;
     while(true){
      int n=await input.ReadAsync(buf,cancel.Token);if(n==0)break;
-     if((done+=n)>u.size)throw new IOException("Размер файла отличается от заявленного.");
+     if((done+=n)>u.size)throw new IOException(Ui.T("Размер файла отличается от заявленного.","The file size differs from the expected size."));
      hash.AppendData(buf,0,n);await output.WriteAsync(buf.AsMemory(0,n),cancel.Token);
      if(Environment.TickCount64-last>125||done==u.size){Progress(done,u.size);last=Environment.TickCount64;}
     }
-    if(done!=u.size)throw new IOException("Соединение прервано. Повторите обновление.");
-    if(Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant()!=expected)throw new IOException("Контрольная сумма не совпала. Обновление отменено.");
+    if(done!=u.size)throw new IOException(Ui.T("Соединение прервано. Повторите обновление.","Connection lost. Try updating again."));
+    if(Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant()!=expected)throw new IOException(Ui.T("Контрольная сумма не совпала. Обновление отменено.","Checksum mismatch. Update canceled."));
    }
    // a running exe can be renamed but not overwritten: move it aside, put the new one in its place
    // a leftover .old can still be locked (a running copy, antivirus): then park this one under a fresh name
@@ -74,8 +74,8 @@ partial class Window{
    Process.Start(new ProcessStartInfo(exePath,"--updated "+Environment.ProcessId){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exePath)});
    BeginInvoke(new Action(Close));
    return true;
-  }catch(OperationCanceledException){throw new IOException("Загрузка отменена или истекло время ожидания.");}
-  catch(UnauthorizedAccessException){throw new IOException("Нет прав на запись в папку Packsmith. Перенесите приложение в свою папку или скачайте релиз вручную.");}
+  }catch(OperationCanceledException){throw new IOException(Ui.T("Загрузка отменена или истекло время ожидания.","Download canceled or timed out."));}
+  catch(UnauthorizedAccessException){throw new IOException(Ui.T("Нет прав на запись в папку Packsmith. Перенесите приложение в свою папку или скачайте релиз вручную.","Cannot write to the Packsmith folder. Move the app to a writable folder or download the release manually."));}
   finally{transfer=null;if(File.Exists(tmp))File.Delete(tmp);}
  }
 

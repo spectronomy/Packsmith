@@ -1,10 +1,10 @@
 {
   "name": "packsmith",
-  "version": "0.5.4",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test models.test.js description.test.js mcfont.test.js audit.test.js appearance.test.js"
+    "test": "node --test models.test.js description.test.js mcfont.test.js audit.test.js appearance.test.js workspace.test.js i18n.test.js"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

@@ -9,15 +9,25 @@ using System.Runtime.InteropServices;
 using J=System.Text.Json.JsonElement;
 
 namespace Packsmith;
+static class Ui{
+ public static string Language {get;set;}="ru";
+ public static void Load(string root){
+  try{if(File.ReadAllText(Path.Combine(root,"language.txt")).Trim()=="en")Language="en";}
+  catch(IOException){}catch(UnauthorizedAccessException){}
+ }
+ public static string T(string ru,string en)=>Language=="en"?en:ru;
+}
+
 partial class Window:Form{
  [STAThread] static void Main(string[] args){
+  Ui.Load(home);
   if(Recipe.Run(args))return;
   AfterUpdate(args);
   ApplicationConfiguration.Initialize();
   Application.Run(new Window());
  }
  [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int l);
- readonly string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Packsmith");
+ static readonly string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Packsmith");
  readonly string mc=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),".minecraft");
  const string origin="https://packsmith.local/";
  WebView2 web=new(){Dock=DockStyle.Fill,DefaultBackgroundColor=Color.FromArgb(22,22,22),AllowExternalDrop=true};
@@ -35,7 +45,22 @@ partial class Window:Form{
   WindowState=FormWindowState.Maximized;
   Controls.Add(web);
   Shown+=Init;
+  FormClosing+=FlushOnClose;
   FormClosed+=(_,_)=>{web.Dispose();foreach(var p in packs.Values)p.Dispose();};
+ }
+ bool closing,flushed;
+ async void FlushOnClose(object sender,FormClosingEventArgs e){
+  if(flushed||web.CoreWebView2==null||e.CloseReason!=CloseReason.UserClosing)return;
+  e.Cancel=true;
+  if(closing)return;
+  closing=true;
+  try{
+   var json=await core.ExecuteScriptAsync("window.pendingWorkspace?.()").WaitAsync(TimeSpan.FromSeconds(4));
+   if(json.StartsWith("{"))Atomic(Auto,json);
+  }catch(Exception ex){
+   if(MessageBox.Show(this,Ui.T("Не удалось обновить автосохранение. Закрыть программу?\n","Could not update the autosave. Close Packsmith?\n")+ex.Message,"Packsmith",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes){closing=false;return;}
+  }
+  flushed=true;BeginInvoke(new Action(Close));
  }
  async void Init(object sender,EventArgs args){
   try{
@@ -85,7 +110,7 @@ partial class Window:Form{
     }catch(Exception ex){if(!IsDisposed)core.PostWebMessageAsJson(JsonSerializer.Serialize(new{seq,error=ex.Message}));}
    };
    core.Navigate(origin);
-  }catch(Exception ex){MessageBox.Show("Ошибка запуска Packsmith. Проверьте Microsoft Edge WebView2 Runtime.\n"+ex.Message);Close();}
+  }catch(Exception ex){MessageBox.Show(Ui.T("Ошибка запуска Packsmith. Проверьте Microsoft Edge WebView2 Runtime.\n","Could not start Packsmith. Check the Microsoft Edge WebView2 Runtime.\n")+ex.Message);Close();}
  }
  string Lang(string v){
   try{
@@ -118,7 +143,7 @@ partial class Window:Form{
   return await Task.Run(()=>{
    var results=new List<object>();var errors=new List<string>();
    foreach(var p in paths)try{
-    if(!Directory.Exists(p)&&!p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))throw new IOException("Выберите ZIP или папку.");
+    if(!Directory.Exists(p)&&!p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))throw new IOException(Ui.T("Выберите ZIP или папку.","Select a ZIP or folder."));
     results.Add(LoadPack(p).Info());
    }catch(Exception ex){errors.Add(Path.GetFileName(p)+" — "+ex.Message);}
    return new{results,errors};
@@ -134,7 +159,7 @@ partial class Window:Form{
   case "recipeSave":case "recipeRead":case "recipeApply":return await RecipeCommand(q);
   case "dimensions":return await Dimensions(q);
   case "template":{
-   var dest=Path.Combine(home,"Templates",Guid.NewGuid().ToString("N"),"Новый пак");
+   var dest=Path.Combine(home,"Templates",Guid.NewGuid().ToString("N"),Ui.T("Новый пак","New pack"));
    var fmt=Math.Clamp(q.GetProperty("format").GetInt32(),1,99999);
    Directory.CreateDirectory(dest);
    object meta=fmt>=65?new{min_format=fmt,max_format=fmt,description=""}:new{pack_format=fmt,description=""};
@@ -159,9 +184,16 @@ partial class Window:Form{
   case "remoteVersions":return await RemoteVersions();
   case "checkUpdate":return await CheckUpdate();
   case "installUpdate":return await InstallUpdate();
+  case "language":{
+   var language=Str(q,"language");
+   if(language is not ("ru" or "en"))throw new ArgumentException(nameof(language));
+   Atomic(Path.Combine(home,"language.txt"),language);
+   Ui.Language=language;
+   return language;
+  }
   case "init":
    await Task.Run(()=>{GetVersions();ScanClients();});
-   return new{app=Current.ToString(),updated=justUpdated,formats,versions=versions.Keys.OrderByDescending(x=>Version.Parse(x)),last=File.Exists(Auto),local=Directory.Exists(rp)?Directory.EnumerateFileSystemEntries(rp).Where(p=>p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)||File.Exists(Path.Combine(p,"pack.mcmeta"))).Select(Path.GetFileName).Order().ToArray():[]};
+   return new{app=Current.ToString(),language=Ui.Language,updated=justUpdated,formats,versions=versions.Keys.OrderByDescending(x=>Version.Parse(x)),last=File.Exists(Auto),local=Directory.Exists(rp)?Directory.EnumerateFileSystemEntries(rp).Where(p=>p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)||File.Exists(Path.Combine(p,"pack.mcmeta"))).Select(Path.GetFileName).Order().ToArray():[]};
   case "game":{
    string v=Str(q,"version");
    if(!versions.ContainsKey(v)&&IsRelease(v))await DownloadClient(v);
@@ -198,15 +230,15 @@ partial class Window:Form{
   }
   case "drop":return await Import(ev.AdditionalObjects.OfType<CoreWebView2File>().Select(x=>x.Path).ToArray());
   case "folder":{
-   using var d=new FolderBrowserDialog{Description="Выберите папки ресурс-паков",UseDescriptionForTitle=true,InitialDirectory=rp};
+   using var d=new FolderBrowserDialog{Description=Ui.T("Выберите папки ресурс-паков","Select resource pack folders"),UseDescriptionForTitle=true,InitialDirectory=rp};
    return d.ShowDialog(this)==DialogResult.OK?await Import([d.SelectedPath]):null;
   }
   case "zip":{
-   using var d=new OpenFileDialog{Filter="Ресурс-пак (*.zip)|*.zip",InitialDirectory=rp,Multiselect=true};
+   using var d=new OpenFileDialog{Filter=Ui.T("Ресурс-пак (*.zip)|*.zip","Resource pack (*.zip)|*.zip"),InitialDirectory=rp,Multiselect=true};
    return d.ShowDialog(this)==DialogResult.OK?await Import(d.FileNames):null;
   }
   case "jar":{
-   using var d=new OpenFileDialog{Filter="Клиент Java (*.jar)|*.jar"};
+   using var d=new OpenFileDialog{Filter=Ui.T("Клиент Java (*.jar)|*.jar","Java client (*.jar)|*.jar")};
    if(d.ShowDialog(this)!=DialogResult.OK)return null;
    var p=await Task.Run(()=>LoadPack(d.FileName,true));versions[p.name]=p.path;return new{pack=p.Info(),ru=Lang(p.name)};
   }
@@ -220,12 +252,16 @@ partial class Window:Form{
    if(p.files.TryGetValue(Str(q,"key")??"",out var f)&&f.disk!=null)file=f.disk;
    Process.Start("explorer.exe","/select,\""+file+"\"");return true;
   }
+  case "backupSession":{
+   string backup=Path.Combine(home,"recovery-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".packsmith");
+   File.Copy(Auto,backup);return backup;
+  }
   case "save":case "auto":{
    string dest=Auto;
    if(op=="save"){
-    using var d=new SaveFileDialog{Filter="Packsmith|*.packsmith",DefaultExt="packsmith",FileName="Мой проект.packsmith"};
+    using var d=new SaveFileDialog{Filter="Packsmith|*.packsmith",DefaultExt="packsmith",FileName=Ui.T("Мой проект.packsmith","My project.packsmith")};
     if(d.ShowDialog(this)!=DialogResult.OK)return null;dest=d.FileName;
-    if(!dest.EndsWith(".packsmith",StringComparison.OrdinalIgnoreCase))throw new IOException("Нужно расширение .packsmith");
+    if(!dest.EndsWith(".packsmith",StringComparison.OrdinalIgnoreCase))throw new IOException(Ui.T("Нужно расширение .packsmith","The .packsmith extension is required."));
    }
    Atomic(dest,q.GetProperty("project").GetRawText());if(op=="save")Remember(dest);return dest;
   }
@@ -238,40 +274,49 @@ partial class Window:Form{
    if(op=="recent")src=Recent().First(p=>p==Str(q,"path"));
    var state=JsonDocument.Parse(File.ReadAllText(src)).RootElement;
    var paths=state.GetProperty("paths").Deserialize<string[]>();
-   if(paths.Any(p=>!Regex.IsMatch(p,@"^[a-zA-Z]:[\\/]")))throw new IOException("Проект должен ссылаться на локальные паки.");
+   bool session=q.TryGetProperty("session",out var restore)&&restore.ValueKind==JsonValueKind.True;
+   if(session&&state.TryGetProperty("workspace",out var workspace)){
+    paths=paths.Concat(workspace.GetProperty("others").EnumerateArray().SelectMany(w=>w.GetProperty("paths").Deserialize<string[]>())).Distinct().ToArray();
+   }
+   if(paths.Any(p=>!Regex.IsMatch(p,@"^[a-zA-Z]:[\\/]")))throw new IOException(Ui.T("Проект должен ссылаться на локальные паки.","Projects must reference local packs."));
    var payload=await Import(paths);
    if(op!="resume")Remember(src);
-   return new{state,payload};
+   return new{state,payload,session};
   }
   case "icon":{
    using var d=new OpenFileDialog{Filter="PNG|*.png"};
    if(d.ShowDialog(this)!=DialogResult.OK)return null;
-   if(new FileInfo(d.FileName).Length>4194304)throw new IOException("Значок больше 4 МБ");
+   if(new FileInfo(d.FileName).Length>4194304)throw new IOException(Ui.T("Значок больше 4 МБ","The icon exceeds 4 MB."));
    using var img=Image.FromFile(d.FileName);
-   if(img.Width!=img.Height)throw new IOException("Нужен квадратный значок.");
+   if(img.Width!=img.Height)throw new IOException(Ui.T("Нужен квадратный значок.","The icon must be square."));
    using var data=new MemoryStream();img.Save(data,System.Drawing.Imaging.ImageFormat.Png);return Convert.ToBase64String(data.ToArray());
   }
   case "export":{
    var main=packs[Str(q,"main")];if(main.vanilla)throw new IOException();
    string mode=Str(q,"mode"),name=Str(q,"name"),dest;
    bool folder=mode=="folder",backup=mode=="write";
-   if(!Pack.Safe(name)||name.Contains('/'))throw new IOException("Укажите допустимое имя.");
+   if(!Pack.Safe(name)||name.Contains('/'))throw new IOException(Ui.T("Укажите допустимое имя.","Enter a valid name."));
    if(backup){
-    if(Directory.Exists(main.path)||MessageBox.Show(this,"Заменить архив "+main.path+"?\nРядом будет создана резервная копия .bak. После этого проект закроется.","Запись в основной ZIP",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return null;
+    if(Directory.Exists(main.path)||MessageBox.Show(this,Ui.T("Заменить архив ","Replace archive ")+main.path+Ui.T("?\nРядом будет создана резервная копия .bak. После этого проект закроется.","?\nA .bak backup will be created alongside it. The project will then close."),Ui.T("Запись в основной ZIP","Write to base ZIP"),MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return null;
     dest=main.path;
    }else if(folder){
-    using var d=new FolderBrowserDialog{Description="Где создать папку «"+name+"»?",UseDescriptionForTitle=true};
+    using var d=new FolderBrowserDialog{Description=Ui.T("Где создать папку «"+name+"»?","Choose a location for “"+name+"”"),UseDescriptionForTitle=true};
     if(d.ShowDialog(this)!=DialogResult.OK)return null;dest=Path.Combine(d.SelectedPath,name);
    }else{
     using var d=new SaveFileDialog{Filter="ZIP|*.zip",FileName=name+".zip",DefaultExt="zip"};
     if(d.ShowDialog(this)!=DialogResult.OK)return null;dest=d.FileName;
-    if(!dest.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))throw new IOException("Нужно расширение .zip");
+    if(!dest.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))throw new IOException(Ui.T("Нужно расширение .zip","The .zip extension is required."));
    }
-   if(!backup && packs.Values.Any(p=>string.Equals(dest,p.path,StringComparison.OrdinalIgnoreCase)||dest.StartsWith(p.path+"\\",StringComparison.OrdinalIgnoreCase)))throw new IOException("Выберите место вне исходных паков.");
+   if(!backup && packs.Values.Any(p=>string.Equals(dest,p.path,StringComparison.OrdinalIgnoreCase)||dest.StartsWith(p.path+"\\",StringComparison.OrdinalIgnoreCase)))throw new IOException(Ui.T("Выберите место вне исходных паков.","Choose a location outside the source packs."));
    var changes=q.GetProperty("changes").Deserialize<Dictionary<string,string>>();
    var snapshot=new Dictionary<string,Pack>(packs);
    await Task.Run(()=>Writer.Export(dest,main,snapshot,changes,Path.Combine(home,"paint"),folder,Str(q,"meta"),Str(q,"icon"),backup));
-   if(backup){if(File.Exists(Auto))File.Delete(Auto);BeginInvoke(()=>Close());}
+   if(backup){
+    flushed=true;
+    if(q.TryGetProperty("remaining",out var rest)&&rest.ValueKind==JsonValueKind.Object)Atomic(Auto,rest.GetRawText());
+    else if(File.Exists(Auto))File.Delete(Auto);
+    BeginInvoke(()=>Close());
+   }
    return dest;
   }
   case "paint":{
@@ -279,12 +324,12 @@ partial class Window:Form{
    // generated models (smart texture transfer) share the store as .json
    var json=Str(q,"json");
    if(json!=null){
-    if(json.Length>1048576)throw new IOException("Модель слишком большая.");
+    if(json.Length>1048576)throw new IOException(Ui.T("Модель слишком большая.","The model is too large."));
     using(JsonDocument.Parse(json)){}
     return await Task.Run(()=>Recipe.Store(Path.Combine(home,"paint"),System.Text.Encoding.UTF8.GetBytes(json),".json"));
    }
    var png=Convert.FromBase64String(Str(q,"png")??"");
-   if(png.Length<8||png.Length>16777216||png[0]!=0x89||png[1]!=(byte)'P')throw new IOException("Не удалось сохранить рисунок.");
+   if(png.Length<8||png.Length>16777216||png[0]!=0x89||png[1]!=(byte)'P')throw new IOException(Ui.T("Не удалось сохранить рисунок.","Could not save the image."));
    return await Task.Run(()=>Recipe.Store(Path.Combine(home,"paint"),png,".png"));
   }
   case "mcfont":{
@@ -306,6 +351,12 @@ partial class Window:Form{
     }
     return (object)new{version=v,providers=list};
    });
+  }
+  case "document":{
+   var file=Str(q,"key")??"";
+   if(!file.StartsWith("assets/")||!(file.EndsWith(".json")||file.EndsWith(".mcmeta")))throw new IOException(Ui.T("Ожидается JSON.","Expected JSON."));
+   var pack=packs[Str(q,"id")];
+   return await Task.Run(()=>System.Text.Encoding.UTF8.GetString(pack.Read(pack.files[file],4194304)).TrimStart('\uFEFF'));
   }
   case "copy":Clipboard.SetText(Str(q,"text"));return true;
   case "chrome":{

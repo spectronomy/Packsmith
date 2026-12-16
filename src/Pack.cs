@@ -34,7 +34,7 @@ sealed class Pack : IDisposable {
  public static bool Safe(string key)=>key.Length>0 && key.Length<1024 && key.Split('/').All(t=>t.Length>0 && t!="." && t!=".." && !t.EndsWith(' ') && !t.EndsWith('.') && t.IndexOfAny(Path.GetInvalidFileNameChars())<0 && !Regex.IsMatch(t,@"^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)",RegexOptions.IgnoreCase));
  public void Dispose()=>zip?.Dispose();
  public byte[] Read(Entry e,int limit=33554432){
-  if(e.length>limit)throw new IOException("Слишком большой файл для просмотра.");
+  if(e.length>limit)throw new IOException(Ui.T("Слишком большой файл для просмотра.","File too large to preview."));
   lock(this){
    using var input=e.Open();
    var bytes=new byte[(int)e.length]; input.ReadExactly(bytes); return bytes;
@@ -57,18 +57,18 @@ sealed class Pack : IDisposable {
     var opts=new EnumerationOptions{RecurseSubdirectories=true,AttributesToSkip=FileAttributes.ReparsePoint,IgnoreInaccessible=false,MaxRecursionDepth=48};
     foreach(var f in new DirectoryInfo(path).EnumerateFiles("*",opts)){
      raw.Add(new(Path.GetRelativePath(path,f.FullName).Replace('\\','/'),0,f.Length,null,f.FullName));
-     if(raw.Count>150000)throw new IOException("Слишком много файлов.");
+     if(raw.Count>150000)throw new IOException(Ui.T("Слишком много файлов.","Too many files."));
     }
    }else{
     zip=new ZipArchive(new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete),ZipArchiveMode.Read);
-    if(zip.Entries.Count>150000)throw new IOException("Слишком много файлов.");
+    if(zip.Entries.Count>150000)throw new IOException(Ui.T("Слишком много файлов.","Too many files."));
     foreach(var e in zip.Entries)if(e.Name!="")raw.Add(new(e.FullName.Replace('\\','/'),0,e.Length,e,null));
    }
    string root="";
    if(!game){
     var meta=raw.Where(e=>e.key=="pack.mcmeta" || e.key.EndsWith("/pack.mcmeta")).OrderBy(e=>e.key.Length).FirstOrDefault();
     if(meta!=null)root=meta.key[..^11];
-    else if(!raw.Any(e=>e.key.StartsWith("assets/")))throw new InvalidDataException("Нет pack.mcmeta или assets — выберите корень пакета.");
+    else if(!raw.Any(e=>e.key.StartsWith("assets/")))throw new InvalidDataException(Ui.T("Нет pack.mcmeta или assets — выберите корень пакета.","Missing pack.mcmeta or assets. Select the pack root folder."));
    }
    long total=0,json=0;
    var sig=new StringBuilder();
@@ -76,18 +76,18 @@ sealed class Pack : IDisposable {
     if(!f.key.StartsWith(root,StringComparison.Ordinal))continue;
     var k=f.key[root.Length..];
     if(k.StartsWith("__MACOSX/") || (game && !k.StartsWith("assets/") && k!="version.json"))continue;
-    if(!Safe(k))throw new InvalidDataException("Недопустимый путь в паке: "+k);
-    if(f.length<0 || f.length>1073741824 || (total+=f.length)>8589934592L)throw new InvalidDataException("Слишком большой пакет.");
+    if(!Safe(k))throw new InvalidDataException(Ui.T("Недопустимый путь в паке: ","Invalid pack path: ")+k);
+    if(f.length<0 || f.length>1073741824 || (total+=f.length)>8589934592L)throw new InvalidDataException(Ui.T("Слишком большой пакет.","The pack is too large."));
     var e=f with{key=k,index=ordered.Count};
-    if(!files.TryAdd(k,e))throw new InvalidDataException("Повторяющийся файл: "+k);
+    if(!files.TryAdd(k,e))throw new InvalidDataException(Ui.T("Повторяющийся файл: ","Duplicate file: ")+k);
     ordered.Add(e);crc.Add(Checksum(e));
     sig.Append(k).Append(crc[^1]).Append(f.length).Append(dir?File.GetLastWriteTimeUtc(f.disk).Ticks:0);
     if(e.length<=4194304 && (k.EndsWith(".mcmeta") || k=="version.json" || k.EndsWith(".properties") || k.EndsWith(".json") && (k.Contains("/models/") || k.Contains("/blockstates/") || k.Contains("/items/") || k.EndsWith("/lang/en_us.json") || k.EndsWith("/lang/ru_ru.json")))){
-     if((json+=e.length)>100663296)throw new InvalidDataException("Превышен лимит данных моделей.");
+     if((json+=e.length)>100663296)throw new InvalidDataException(Ui.T("Превышен лимит данных моделей.","Model data limit exceeded."));
      data[k]=Encoding.UTF8.GetString(Read(e)).TrimStart('\uFEFF');
     }
    }
-   if(!files.Keys.Any(k=>k.StartsWith("assets/")) && !files.ContainsKey("pack.mcmeta"))throw new InvalidDataException("Не найден ресурс-пак.");
+   if(!files.Keys.Any(k=>k.StartsWith("assets/")) && !files.ContainsKey("pack.mcmeta"))throw new InvalidDataException(Ui.T("Не найден ресурс-пак.","Resource pack not found."));
    revision=Hash(sig.Append(dir?0:File.GetLastWriteTimeUtc(path).Ticks).ToString());
    try{
     if(game){
@@ -113,18 +113,18 @@ static class Writer{
    if(id==null)sources.Remove(k);
    else if(id.StartsWith("paint:")){
     var file=Path.Combine(paintDir,id[6..]+(Recipe.Extension(k)));
-    if(!Regex.IsMatch(id[6..],"^[a-f0-9]{32}$")||!File.Exists(file))throw new InvalidDataException("Не найден рисунок для "+k);
-    if(!Pack.Safe(k)||!k.StartsWith("assets/"))throw new InvalidDataException("Недопустимый путь: "+k);
+    if(!Regex.IsMatch(id[6..],"^[a-f0-9]{32}$")||!File.Exists(file))throw new InvalidDataException(Ui.T("Не найден рисунок для ","No drawing found for ")+k);
+    if(!Pack.Safe(k)||!k.StartsWith("assets/"))throw new InvalidDataException(Ui.T("Недопустимый путь: ","Invalid path: ")+k);
     sources[k]=null;painted[k]=file;
    }
    else{
     var p=packs[id];
-    if(p.vanilla || !p.files.ContainsKey(k))throw new InvalidDataException("Не найден файл замены "+k);
+    if(p.vanilla || !p.files.ContainsKey(k))throw new InvalidDataException(Ui.T("Не найден файл замены ","Missing replacement file ")+k);
     sources[k]=p;
    }
   }
-  if(folder && sources.Keys.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=sources.Count)throw new IOException("Имена различаются только регистром. Используйте ZIP.");
-  if(folder && (Directory.Exists(dest)||File.Exists(dest)))throw new IOException("Укажите новое имя папки.");
+  if(folder && sources.Keys.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=sources.Count)throw new IOException(Ui.T("Имена различаются только регистром. Используйте ZIP.","Some names differ only in case. Export a ZIP instead."));
+  if(folder && (Directory.Exists(dest)||File.Exists(dest)))throw new IOException(Ui.T("Укажите новое имя папки.","Choose a new folder name."));
   if(meta!=null)sources["pack.mcmeta"]=null;
   if(icon!=null)sources["pack.png"]=null;
   string tmp=dest+".tmp-"+Guid.NewGuid().ToString("N");

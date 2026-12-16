@@ -1,5 +1,7 @@
+import {tr,onLanguage} from './i18n.js'
 // Pixel editor for one texture. Works on a plain canvas; the caller saves the PNG.
-export const tools={pencil:['Pencil','Карандаш','B'],eraser:['Eraser','Ластик','E'],fill:['PaintBucket','Заливка','G'],pick:['Pipette','Пипетка','I']}
+export let tools
+onLanguage(()=>{tools={pencil:['Pencil',tr("Карандаш"),'B'],eraser:['Eraser',tr("Ластик"),'E'],fill:['PaintBucket',tr("Заливка"),'G'],pick:['Pipette',tr("Пипетка"),'I']}})
 
 export function flood(data,w,h,x,y,rgba){
  const at=(x,y)=>(y*w+x)*4,start=at(x,y),target=data.slice(start,start+4)
@@ -20,9 +22,9 @@ export function mountPaint(root,img,{icon,esc,changed=()=>{}}){
  let zoom=Math.max(1,Math.min(32,Math.floor(Math.min(560/w,380/h)))),tool='pencil',color='#ffffff',alpha=255,dirty=false
  const hex=([r,g,b])=>'#'+[r,g,b].map(n=>n.toString(16).padStart(2,'0')).join('')
  root.innerHTML='<div class="paintBar">'+Object.entries(tools).map(([k,[ic,label,key]])=>'<button type="button" class="icon" data-tool="'+k+'" title="'+label+' • '+key+'" aria-label="'+label+'">'+icon(ic,16)+'</button>').join('')+
-  '<i></i><input type="color" id="paintColor" title="Цвет" value="#ffffff"><label class="paintAlpha" title="Непрозрачность"><input type="range" id="paintAlpha" min="0" max="255" value="255"><span>100%</span></label>'+
-  '<i></i><button type="button" class="icon" data-paint="undo" title="Отменить • Ctrl+Z" aria-label="Отменить">'+icon('Undo2',16)+'</button><button type="button" class="icon" data-paint="redo" title="Повторить • Ctrl+Y" aria-label="Повторить">'+icon('Redo2',16)+'</button>'+
-  '<button type="button" class="icon on" data-paint="grid" title="Сетка" aria-label="Сетка">'+icon('Grid3X3',16)+'</button><span class="space"></span><button type="button" class="icon" data-paint="out" title="Уменьшить" aria-label="Уменьшить">'+icon('ZoomOut',16)+'</button><span id="paintZoom"></span><button type="button" class="icon" data-paint="in" title="Увеличить" aria-label="Увеличить">'+icon('ZoomIn',16)+'</button></div>'+
+  ('<i></i><input type="color" id="paintColor" title="'+tr("Цвет")+'" value="#ffffff"><label class="paintAlpha" title="'+tr("Непрозрачность")+'"><input type="range" id="paintAlpha" min="0" max="255" value="255"><span>100%</span></label>')+
+  ('<i></i><button type="button" class="icon" data-paint="undo" title="'+tr("Отменить • Ctrl+Z")+'" aria-label="'+tr("Отменить")+'">')+icon('Undo2',16)+('</button><button type="button" class="icon" data-paint="redo" title="'+tr("Повторить • Ctrl+Y")+'" aria-label="'+tr("Повторить")+'">')+icon('Redo2',16)+'</button>'+
+  ('<button type="button" class="icon on" data-paint="grid" title="'+tr("Сетка")+'" aria-label="'+tr("Сетка")+'">')+icon('Grid3X3',16)+('</button><span class="space"></span><button type="button" class="icon" data-paint="out" title="'+tr("Уменьшить")+'" aria-label="'+tr("Уменьшить")+'">')+icon('ZoomOut',16)+('</button><span id="paintZoom"></span><button type="button" class="icon" data-paint="in" title="'+tr("Увеличить")+'" aria-label="'+tr("Увеличить")+'">')+icon('ZoomIn',16)+'</button></div>'+
   '<div class="paintStage"><div class="paintCanvas grid"><canvas></canvas></div></div><div class="paintFoot"><div class="paintSwatches"></div><small id="paintInfo">'+w+' × '+h+'</small></div>'
  const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),wrap=root.querySelector('.paintCanvas')
  canvas.width=w;canvas.height=h;ctx.drawImage(img,0,0)
@@ -91,6 +93,20 @@ export function mountPaint(root,img,{icon,esc,changed=()=>{}}){
  setTool('pencil');layout();swatches()
  const top=root.querySelector('[data-swatch]');if(top){const [c,a]=top.dataset.swatch.split('|');setColor(c,+a)}
  return {
+  relabel(){
+   for(const b of root.querySelectorAll('[data-tool]')){
+    const [,label,key]=tools[b.dataset.tool]
+    b.title=label+' • '+key
+    b.setAttribute('aria-label',label)
+   }
+   const labels={undo:tr("Отменить • Ctrl+Z"),redo:tr("Повторить • Ctrl+Y"),grid:tr("Сетка"),out:tr("Уменьшить"),in:tr("Увеличить")}
+   for(const b of root.querySelectorAll('[data-paint]')){
+    b.title=labels[b.dataset.paint]
+    b.setAttribute('aria-label',b.title.split(' • ')[0])
+   }
+   root.querySelector('#paintColor').title=tr("Цвет")
+   root.querySelector('.paintAlpha').title=tr("Непрозрачность")
+  },
   get dirty(){return dirty},
   destroy:()=>document.removeEventListener('keydown',keys,true),
   data:()=>canvas.toDataURL().split(',')[1],

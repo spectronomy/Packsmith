@@ -26,8 +26,8 @@ partial class Window {
  static string Param(string x)=>Uri.EscapeDataString(x??"");
  static async Task<J> Api(string query){
   using var reply=await net.GetAsync("https://api.modrinth.com/v2/"+query);
-  if(reply.StatusCode==HttpStatusCode.TooManyRequests)throw new IOException("Слишком много запросов. Повторите через минуту.");
-  if(!reply.IsSuccessStatusCode)throw new IOException("Modrinth вернул ошибку "+(int)reply.StatusCode+". Повторите позже.");
+  if(reply.StatusCode==HttpStatusCode.TooManyRequests)throw new IOException(Ui.T("Слишком много запросов. Повторите через минуту.","Too many requests. Try again in a minute."));
+  if(!reply.IsSuccessStatusCode)throw new IOException(Ui.T("Modrinth вернул ошибку ","Modrinth returned error ")+(int)reply.StatusCode+Ui.T(". Повторите позже.",". Try again later."));
   using var stream=await reply.Content.ReadAsStreamAsync();
   using var doc=await JsonDocument.ParseAsync(stream);return doc.RootElement.Clone();
  }
@@ -43,7 +43,7 @@ partial class Window {
  }
  async Task<object> Releases(J q){
   string id=Str(q,"project"),game=Str(q,"game");
-  if(!Regex.IsMatch(id,"^[a-zA-Z0-9_-]+$"))throw new IOException("Некорректный проект.");
+  if(!Regex.IsMatch(id,"^[a-zA-Z0-9_-]+$"))throw new IOException(Ui.T("Некорректный проект.","Invalid project."));
   var raw=await Api("project/"+id+"/version"+(string.IsNullOrEmpty(game)?"":"?game_versions="+Param(JsonSerializer.Serialize(new[]{game}))));
   var files=new List<object>();
   foreach(var v in raw.EnumerateArray()){
@@ -80,13 +80,13 @@ partial class Window {
  string[] Saved()=>Directory.Exists(Downloads)?new DirectoryInfo(Downloads).EnumerateFiles("*.zip").Where(f=>!f.Attributes.HasFlag(FileAttributes.ReparsePoint)).OrderByDescending(f=>f.LastWriteTimeUtc).Select(f=>f.Name).ToArray():[];
  async Task<string> AcceptZip(string tmp,string name,string expected=null){
   return await Task.Run(()=>{
-   if(new FileInfo(tmp).Length>MaxDownload)throw new IOException("Максимальный размер — 512 МБ.");
+   if(new FileInfo(tmp).Length>MaxDownload)throw new IOException(Ui.T("Максимальный размер — 512 МБ.","Maximum size is 512 MB."));
    static string Digest(string f){using var s=File.OpenRead(f);return Convert.ToHexString(SHA512.HashData(s));}
    string hash=Digest(tmp);
-   if(expected!=null&&!hash.Equals(expected,StringComparison.OrdinalIgnoreCase))throw new IOException("Контрольная сумма не совпала. Загрузите файл заново.");
+   if(expected!=null&&!hash.Equals(expected,StringComparison.OrdinalIgnoreCase))throw new IOException(Ui.T("Контрольная сумма не совпала. Загрузите файл заново.","Checksum mismatch. Download the file again."));
    using(var p=new Pack(tmp)){
-    if(!p.files.ContainsKey("pack.mcmeta")||!p.files.Keys.Any(k=>k.StartsWith("assets/")))throw new InvalidDataException("В ZIP нет ресурс-пака Java.");
-    if(p.files.Keys.Any(k=>Regex.IsMatch(k,@"\.(exe|com|bat|cmd|scr|lnk|jar|dll|ps1|msi|vbs|hta|url|pif)$",RegexOptions.IgnoreCase)))throw new InvalidDataException("Архив содержит исполняемые файлы.");
+    if(!p.files.ContainsKey("pack.mcmeta")||!p.files.Keys.Any(k=>k.StartsWith("assets/")))throw new InvalidDataException(Ui.T("В ZIP нет ресурс-пака Java.","The ZIP does not contain a Java resource pack."));
+    if(p.files.Keys.Any(k=>Regex.IsMatch(k,@"\.(exe|com|bat|cmd|scr|lnk|jar|dll|ps1|msi|vbs|hta|url|pif)$",RegexOptions.IgnoreCase)))throw new InvalidDataException(Ui.T("Архив содержит исполняемые файлы.","The archive contains executable files."));
    }
    string stem=Basename(name);
    for(int i=1;i<1000;i++){
@@ -94,13 +94,13 @@ partial class Window {
     if(File.Exists(dest)){if(Digest(dest)==hash)return filename;continue;}
     File.Move(tmp,dest);return filename;
    }
-   throw new IOException("Не удалось выбрать имя архива.");
+   throw new IOException(Ui.T("Не удалось выбрать имя архива.","Could not choose an archive name."));
   });
  }
  async Task<string> Fetch(string hash){
-  if(!offers.TryGetValue(hash,out var file)||!Cdn(file.url))throw new IOException("Обновите список версий.");
-  if(file.size>MaxDownload)throw new IOException("Максимальный размер — 512 МБ.");
-  if(transfer!=null)throw new IOException("Дождитесь завершения загрузки.");
+  if(!offers.TryGetValue(hash,out var file)||!Cdn(file.url))throw new IOException(Ui.T("Обновите список версий.","Refresh the version list."));
+  if(file.size>MaxDownload)throw new IOException(Ui.T("Максимальный размер — 512 МБ.","Maximum size is 512 MB."));
+  if(transfer!=null)throw new IOException(Ui.T("Дождитесь завершения загрузки.","Wait for the download to finish."));
   Directory.CreateDirectory(Downloads);
   string tmp=Path.Combine(Downloads,Guid.NewGuid()+".partial");
   using var cancel=new CancellationTokenSource(TimeSpan.FromMinutes(8));transfer=cancel;
@@ -113,15 +113,15 @@ partial class Window {
     byte[] buf=new byte[65536];long done=0,last=0;
     while(true){
      int n=await input.ReadAsync(buf,token);if(n==0)break;
-     if((done+=n)>MaxDownload||done>file.size)throw new IOException("Размер загрузки отличается от заявленного.");
+     if((done+=n)>MaxDownload||done>file.size)throw new IOException(Ui.T("Размер загрузки отличается от заявленного.","The download size differs from the expected size."));
      await output.WriteAsync(buf.AsMemory(0,n),token);
      if(Environment.TickCount64-last>125||done==file.size){Progress(done,file.size);last=Environment.TickCount64;}
     }
-    if(done!=file.size)throw new IOException("Соединение прервано. Повторите загрузку.");
+    if(done!=file.size)throw new IOException(Ui.T("Соединение прервано. Повторите загрузку.","Connection lost. Try downloading again."));
    }
    token.ThrowIfCancellationRequested();
    return await AcceptZip(tmp,file.filename,hash);
-  }catch(OperationCanceledException){throw new IOException("Загрузка отменена или истекло время ожидания.");}
+  }catch(OperationCanceledException){throw new IOException(Ui.T("Загрузка отменена или истекло время ожидания.","Download canceled or timed out."));}
   finally{transfer=null;if(File.Exists(tmp))File.Delete(tmp);}
  }
  async Task<string> BrowseCurse(){
@@ -133,8 +133,8 @@ partial class Window {
    var b=new Button{Text=t,AutoSize=true,FlatStyle=FlatStyle.Flat,ForeColor=Color.WhiteSmoke,BackColor=Color.FromArgb(42,42,42),Height=32};
    b.FlatAppearance.BorderSize=0;bar.Controls.Add(b);return b;
   }
-  var back=MakeButton("Назад");var catalog=MakeButton("Каталог");var retry=MakeButton("Обновить");var close=MakeButton("Закрыть");
-  const string hint="На странице пака выберите Download и ZIP для Java.";
+  var back=MakeButton(Ui.T("Назад","Back"));var catalog=MakeButton(Ui.T("Каталог","Catalog"));var retry=MakeButton(Ui.T("Обновить","Refresh"));var close=MakeButton(Ui.T("Закрыть","Close"));
+  var hint=Ui.T("На странице пака выберите Download и ZIP для Java.","On the pack page, select Download and choose a Java ZIP.");
   var status=new Label{Text=hint,ForeColor=Color.Gainsboro,AutoSize=true,Margin=new Padding(12,11,0,0)};
   bar.Controls.Add(status);form.Controls.Add(page);form.Controls.Add(bar);
   const string start="https://www.curseforge.com/minecraft/texture-packs";
@@ -155,12 +155,12 @@ partial class Window {
     browser.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
     browser.NavigationStarting+=(_,e)=>{if(!Allowed(e.Uri))e.Cancel=true;};
     browser.NewWindowRequested+=(_,e)=>{e.Handled=true;if(Allowed(e.Uri))browser.Navigate(e.Uri);};
-    browser.NavigationCompleted+=(_,e)=>{if(op==null)status.Text=e.IsSuccess?hint:"Страница недоступна. Попробуйте обновить.";};
+    browser.NavigationCompleted+=(_,e)=>{if(op==null)status.Text=e.IsSuccess?hint:Ui.T("Страница недоступна. Попробуйте обновить.","Page unavailable. Try refreshing.");};
     browser.DownloadStarting+=(_,e)=>{
 
      e.Handled=true;
      if(op!=null||!Allowed(e.DownloadOperation.Uri)||!e.ResultFilePath.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)){
-      e.Cancel=true;status.Text="Поддерживаются только ZIP с CurseForge.";return;
+      e.Cancel=true;status.Text=Ui.T("Поддерживаются только ZIP с CurseForge.","Only ZIP files from CurseForge are supported.");return;
      }
      filename=Path.GetFileName(e.ResultFilePath);
      temp=Path.Combine(Downloads,Guid.NewGuid()+".partial");
@@ -168,14 +168,14 @@ partial class Window {
      op.BytesReceivedChanged+=(_,_)=>{
       if(op==null)return;
       if(op.BytesReceived>MaxDownload)op.Cancel();
-      else status.Text=$"Скачано {op.BytesReceived/1048576d:F1} МБ · {filename}";
+      else status.Text=Ui.T($"Скачано {op.BytesReceived/1048576d:F1} МБ · {filename}",$"Downloaded {op.BytesReceived/1048576d:F1} MB · {filename}");
      };
      op.StateChanged+=async (_,_)=>{
       if(op==null||checking||op.State==CoreWebView2DownloadState.InProgress)return;
       checking=true;
       try{
-       if(op.State!=CoreWebView2DownloadState.Completed)throw new IOException("Загрузка прервана.");
-       status.Text="Проверяю ZIP…";result=await AcceptZip(temp,filename);
+       if(op.State!=CoreWebView2DownloadState.Completed)throw new IOException(Ui.T("Загрузка прервана.","Download interrupted."));
+       status.Text=Ui.T("Проверяю ZIP…","Verifying ZIP…");result=await AcceptZip(temp,filename);
       }catch(Exception ex){status.Text=ex.Message;
 
       }

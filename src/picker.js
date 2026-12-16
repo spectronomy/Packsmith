@@ -1,3 +1,4 @@
+import {tr} from './i18n.js'
 // A single keyboard-friendly popover shared by all dropdowns, including dialogs.
 export function setupPickers(){
  const nav='<svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>'
@@ -6,9 +7,9 @@ export function setupPickers(){
  function label(s){
   const b=s.nextElementSibling
   if(!b?.classList.contains('picker'))return
-  const txt=s.selectedOptions[0]?.textContent||'Выберите…'
+  const txt=s.selectedOptions[0]?.textContent||tr("Выберите…")
   b.firstElementChild.textContent=txt;b.disabled=s.disabled
-  b.title=(s.title||s.getAttribute('aria-label')||'Выбор')+' · '+txt
+  b.title=(s.title||s.getAttribute('aria-label')||tr("Выбор"))+' · '+txt
   b.setAttribute('aria-label',b.title)
  }
  function bind(s){
@@ -33,7 +34,7 @@ export function setupPickers(){
   const panel=document.createElement('div')
   panel.className='choices';panel.popover='manual';panel.setAttribute('role','listbox')
   const rows=Array.from(s.options),searchable=rows.length>=9
-  panel.innerHTML=(searchable?'<input type="search" placeholder="Найти…" autocomplete="off" aria-label="Поиск по списку">':'')+'<div class="choiceList">'+rows.map((o,i)=>'<button role="option" tabindex="-1" aria-selected="'+o.selected+'" data-choice="'+i+'" '+(o.disabled?'disabled':'')+'><span>'+esc(o.textContent)+'</span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 3 3 7-7"/></svg></button>').join('')+'<div class="nothing" hidden>Нет совпадений</div></div>'
+  panel.innerHTML=(searchable?('<input type="search" placeholder="'+tr("Найти…")+'" autocomplete="off" aria-label="'+tr("Поиск по списку")+'">'):'')+'<div class="choiceList">'+rows.map((o,i)=>'<button role="option" tabindex="-1" aria-selected="'+o.selected+'" data-choice="'+i+'" '+(o.disabled?'disabled':'')+'><span>'+esc(o.textContent)+'</span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 3 3 7-7"/></svg></button>').join('')+('<div class="nothing" hidden>'+tr("Нет совпадений")+'</div></div>')
   b.setAttribute('aria-expanded','true')
   ;(s.closest('dialog')||document.body).append(panel)
   panel.showPopover();active={b,panel}

@@ -1,3 +1,4 @@
+import {tr,onLanguage} from './i18n.js'
 export function prep(p){
  p.index=new Map(p.keys.map((k,i)=>[k,i]));
  p.parsed=new Map();
@@ -26,7 +27,7 @@ const painted=new Map()
 export const generated=new Map()
 export function paintPack(id,k){
  const key=id+'|'+k,model=k.endsWith('.json')||k.endsWith('.mcmeta')
- if(!painted.has(key))painted.set(key,{id,name:model?'JSON Packsmith':'Рисунок Packsmith',path:'',vanilla:false,keys:[k],index:new Map([[k,0]]),sizes:[0],crc:[id],data:{},links:new Map(),json:x=>x===k&&model?generated.get(id.slice(6))??null:null,image:x=>x===k&&!model?'/paint/'+id.slice(6)+'.png':''})
+ if(!painted.has(key))painted.set(key,{id,get name(){return model?'Packsmith JSON':tr("Рисунок Packsmith")},path:'',vanilla:false,keys:[k],index:new Map([[k,0]]),sizes:[0],crc:[id],data:{},links:new Map(),json:x=>x===k&&model?generated.get(id.slice(6))??null:null,image:x=>x===k&&!model?'/paint/'+id.slice(6)+'.png':''})
  return painted.get(key)
 }
 // a model with its inherited elements and textures inlined, as pack p resolves it
@@ -110,11 +111,11 @@ export function resolve(p,k,get,variant=0,all=false){
   if(s?.variants){
    let entries=Object.entries(s.variants).sort(([a],[b])=>score(b)-score(a))
    function score(x){return (x.match(/(=straight|=bottom|=north|=false|=lower|=single|=0\b)/g)||[]).length}
-   for(const [name,val] of entries)for(const obj of arr(val))if(typeof obj?.model==="string")variants.push({name:name||'Обычный',targets:[obj]})
+   for(const [name,val] of entries)for(const obj of arr(val))if(typeof obj?.model==="string")variants.push({name:name||tr("Обычный"),targets:[obj]})
   }
   if(Array.isArray(s?.multipart)){
    let combined=s.multipart.filter(m=>m&&(!m.when||/north|south|up/.test(JSON.stringify(m.when)))).map(m=>arr(m.apply)[0]).filter(Boolean)
-   if(combined.length)variants.push({name:'Сборка',targets:combined})
+   if(combined.length)variants.push({name:tr("Сборка"),targets:combined})
    for(const m of s.multipart)for(const a of arr(m?.apply))if(typeof a?.model==="string")variants.push({name:short(a.model),targets:[a]})
   }
   targets=all?variants.flatMap(v=>v.targets):variants[variant]?.targets||variants[0]?.targets||[]
@@ -147,7 +148,7 @@ export function resolve(p,k,get,variant=0,all=false){
   let base=targets[0],modelKey=base.key||locate(base.model,'models')
   let over=available(modelKey)?.json(modelKey)?.overrides
   if(Array.isArray(over)&&over.length){
-   variants.length=0;variants.push({name:'Обычный',targets:[base]})
+   variants.length=0;variants.push({name:tr("Обычный"),targets:[base]})
    for(const a of over)if(a?.model)variants.push({name:short(a.model),targets:[a]})
    if(!all)targets=variants[variant]?.targets||[base]
   }
@@ -191,11 +192,11 @@ export function resolve(p,k,get,variant=0,all=false){
    let map={side:stem,up:available(top)?top:stem,down:available(bottom)?bottom:available(top)?top:stem}
    Object.values(map).forEach(addTex)
    pieces.push({m:{elements:[{from:[0,0,0],to:[16,16,16],faces:Object.fromEntries(['north','east','south','west','up','down'].map(f=>[f,{texture:map[f]||stem}]))}]},tex:x=>x,target:{}})
-   issues.push('Упрощённая форма')
+   issues.push(tr("Упрощённая форма"))
   }
  }
  let primary=png?k:[...textures].find(key=>available(key))||textureKey(k)
- if(png&&pieces.length&&pieces[0].key&&!pieces.some(part=>part.layers?.includes(k)||part.m.elements?.some(el=>Object.values(el?.faces||{}).some(f=>part.tex(f?.texture)===k))))issues.push('Текстура вне выбранного варианта')
+ if(png&&pieces.length&&pieces[0].key&&!pieces.some(part=>part.layers?.includes(k)||part.m.elements?.some(el=>Object.values(el?.faces||{}).some(f=>part.tex(f?.texture)===k))))issues.push(tr("Текстура вне выбранного варианта"))
  return {d,pieces,deps,textures,primary,variants,issues}
 }
 export function filesFor(p,key,get,full,variant=0){
@@ -218,34 +219,35 @@ export function filesFor(p,key,get,full,variant=0){
 
 // vanilla subcategories, matched by resource name; first matching rule wins, the rest is «Прочее»
 const W='oak|spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|pale_oak|crimson|warped|bamboo|poplar'
-export const subcategories={
+export let subcategories
+onLanguage(()=>{subcategories={
  item:[
-  ['weapon','Оружие',/^(bow|crossbow|trident|mace|shield)(_|$)|sword|arrow|spear|wind_charge/],
-  ['tool','Инструменты',/pickaxe|(^|_)axe$|shovel|(^|_)hoe$|shears|fishing_rod|flint_and_steel|^brush|spyglass|compass|recovery_compass|clock|^lead$|on_a_stick|bucket|bundle|goat_horn|totem/],
-  ['armor','Броня',/helmet|chestplate|leggings|boots|horse_armor|wolf_armor|nautilus_armor|elytra|harness/],
-  ['food','Еда',new RegExp('^(apple|golden_apple|enchanted_golden_apple|bread|cookie|cake|pumpkin_pie|melon_slice|sweet_berries|glow_berries|chorus_fruit|popped_chorus_fruit|dried_kelp|honey_bottle|rotten_flesh|spider_eye|carrot|golden_carrot|potato|baked_potato|poisonous_potato|beetroot|beetroot_soup|mushroom_stew|rabbit_stew|suspicious_stew|beef|porkchop|chicken|mutton|rabbit|cod|salmon|tropical_fish|pufferfish)$|^cooked_')],
-  ['potion','Зелья',/potion|bottle|dragon_breath|glistering_melon|fermented_spider_eye|brewing/],
-  ['egg','Яйца призыва',/spawn_egg/],
-  ['disc','Пластинки',/music_disc|disc_fragment/],
-  ['dye','Красители',/_dye$/],
-  ['ride','Транспорт',/boat|minecart|saddle|_raft/],
-  ['decor','Блоки и декор',/door|sign|candle|cushion|lantern|chain|banner_pattern|painting|item_frame|flower_pot|armor_stand|campfire|bell|cauldron|hopper|comparator|repeater/],
-  ['paper','Карты и книги',/(^|_)map$|book|name_tag|firework/],
-  ['material','Материалы',/ingot|nugget|_scrap|^(diamond|emerald|coal|charcoal|lapis_lazuli|quartz|redstone|stick|string|feather|leather|flint|paper|book|brick|nether_brick|sugar|wheat|egg|blue_egg|brown_egg|gunpowder|slime_ball|magma_cream|nether_star|ender_pearl|ender_eye|ghast_tear|clay_ball|honeycomb|shulker_shell|echo_shard|phantom_membrane|rabbit_hide|rabbit_foot|nautilus_shell|heart_of_the_sea|ink_sac|glow_ink_sac|glowstone_dust|breeze_rod|heavy_core|resin_clump|resin_brick|blaze_rod|blaze_powder|bone|bone_meal|amethyst_shard|prismarine_shard|prismarine_crystals|armadillo_scute|turtle_scute|trial_key|ominous_trial_key)$|^raw_|_seeds$|smithing_template|_sherd/],
+  ['weapon',tr("Оружие"),/^(bow|crossbow|trident|mace|shield)(_|$)|sword|arrow|spear|wind_charge/],
+  ['tool',tr("Инструменты"),/pickaxe|(^|_)axe$|shovel|(^|_)hoe$|shears|fishing_rod|flint_and_steel|^brush|spyglass|compass|recovery_compass|clock|^lead$|on_a_stick|bucket|bundle|goat_horn|totem/],
+  ['armor',tr("Броня"),/helmet|chestplate|leggings|boots|horse_armor|wolf_armor|nautilus_armor|elytra|harness/],
+  ['food',tr("Еда"),new RegExp('^(apple|golden_apple|enchanted_golden_apple|bread|cookie|cake|pumpkin_pie|melon_slice|sweet_berries|glow_berries|chorus_fruit|popped_chorus_fruit|dried_kelp|honey_bottle|rotten_flesh|spider_eye|carrot|golden_carrot|potato|baked_potato|poisonous_potato|beetroot|beetroot_soup|mushroom_stew|rabbit_stew|suspicious_stew|beef|porkchop|chicken|mutton|rabbit|cod|salmon|tropical_fish|pufferfish)$|^cooked_')],
+  ['potion',tr("Зелья"),/potion|bottle|dragon_breath|glistering_melon|fermented_spider_eye|brewing/],
+  ['egg',tr("Яйца призыва"),/spawn_egg/],
+  ['disc',tr("Пластинки"),/music_disc|disc_fragment/],
+  ['dye',tr("Красители"),/_dye$/],
+  ['ride',tr("Транспорт"),/boat|minecart|saddle|_raft/],
+  ['decor',tr("Блоки и декор"),/door|sign|candle|cushion|lantern|chain|banner_pattern|painting|item_frame|flower_pot|armor_stand|campfire|bell|cauldron|hopper|comparator|repeater/],
+  ['paper',tr("Карты и книги"),/(^|_)map$|book|name_tag|firework/],
+  ['material',tr("Материалы"),/ingot|nugget|_scrap|^(diamond|emerald|coal|charcoal|lapis_lazuli|quartz|redstone|stick|string|feather|leather|flint|paper|book|brick|nether_brick|sugar|wheat|egg|blue_egg|brown_egg|gunpowder|slime_ball|magma_cream|nether_star|ender_pearl|ender_eye|ghast_tear|clay_ball|honeycomb|shulker_shell|echo_shard|phantom_membrane|rabbit_hide|rabbit_foot|nautilus_shell|heart_of_the_sea|ink_sac|glow_ink_sac|glowstone_dust|breeze_rod|heavy_core|resin_clump|resin_brick|blaze_rod|blaze_powder|bone|bone_meal|amethyst_shard|prismarine_shard|prismarine_crystals|armadillo_scute|turtle_scute|trial_key|ominous_trial_key)$|^raw_|_seeds$|smithing_template|_sherd/],
  ],
  block:[
-  ['wood','Дерево',new RegExp('^(stripped_)?('+W+')_(planks|log|wood|stem|hyphae|door|trapdoor|fence|sign|hanging|shelf|mosaic|block)|_planks')],
-  ['ore','Руды и минералы',/_ore|ancient_debris|^raw_.+_block|^(diamond|emerald|gold|iron|copper|coal|lapis|redstone|netherite|amethyst)_block|amethyst|_bud$/],
-  ['redstone','Редстоун',/redstone|repeater|comparator|piston|observer|dispenser|dropper|hopper|lever|button|pressure_plate|tripwire|daylight|^target|rail|tnt|note_block|jukebox|crafter|lightning_rod|copper_bulb|slime|honey_block/],
-  ['light','Свет',/torch|lantern|lamp|glowstone|shroomlight|froglight|campfire|end_rod|beacon|^fire|soul_fire|^light$/],
-  ['wool','Шерсть и ковры',/wool|carpet/],
-  ['glass','Стекло',/glass/],
-  ['color','Цветные блоки',/concrete|terracotta|candle|_bed|banner|shulker/],
-  ['stone','Камень и кирпич',/stone|cobble|granite|diorite|andesite|deepslate|tuff|calcite|basalt|blackstone|brick|prismarine|purpur|quartz|obsidian|netherrack|bedrock|end_|polished_|smooth_|chiseled_|cut_|copper|resin/],
-  ['nature','Природа и растения',/grass|dirt|sand|gravel|clay|mud|moss|snow|ice|podzol|mycelium|farmland|leaves|sapling|flower|tulip|rose|dandelion|poppy|orchid|allium|azure|oxeye|cornflower|lily|daisy|petals|fern|bush|vine|kelp|seagrass|coral|cactus|sugar_cane|pumpkin|melon|mushroom|fungus|roots|nylium|wart|wheat|carrots|potatoes|beetroots|berry|cocoa|dripleaf|spore|azalea|lichen|sculk|frogspawn|egg|hay|bamboo|torchflower|pitcher|eyeblossom|leaf_litter|firefly|grass|dried|creaking|sponge|bee|water|lava|magma|soul_soil|chorus|sprout|propagule|lilac|peony|pickle|shrub|icicle|sulfur/],
-  ['use','Функциональные',/chest|barrel|furnace|smoker|crafting|table|anvil|grindstone|loom|stonecutter|cauldron|brewing|enchanting|lectern|composter|bell|bookshelf|beehive|pot|scaffolding|ladder|chain|bars|cobweb|spawner|vault|conduit|respawn|lodestone|bed|door|trapdoor|fence|sign|shelf/],
+  ['wood',tr("Дерево"),new RegExp('^(stripped_)?('+W+')_(planks|log|wood|stem|hyphae|door|trapdoor|fence|sign|hanging|shelf|mosaic|block)|_planks')],
+  ['ore',tr("Руды и минералы"),/_ore|ancient_debris|^raw_.+_block|^(diamond|emerald|gold|iron|copper|coal|lapis|redstone|netherite|amethyst)_block|amethyst|_bud$/],
+  ['redstone',tr("Редстоун"),/redstone|repeater|comparator|piston|observer|dispenser|dropper|hopper|lever|button|pressure_plate|tripwire|daylight|^target|rail|tnt|note_block|jukebox|crafter|lightning_rod|copper_bulb|slime|honey_block/],
+  ['light',tr("Свет"),/torch|lantern|lamp|glowstone|shroomlight|froglight|campfire|end_rod|beacon|^fire|soul_fire|^light$/],
+  ['wool',tr("Шерсть и ковры"),/wool|carpet/],
+  ['glass',tr("Стекло"),/glass/],
+  ['color',tr("Цветные блоки"),/concrete|terracotta|candle|_bed|banner|shulker/],
+  ['stone',tr("Камень и кирпич"),/stone|cobble|granite|diorite|andesite|deepslate|tuff|calcite|basalt|blackstone|brick|prismarine|purpur|quartz|obsidian|netherrack|bedrock|end_|polished_|smooth_|chiseled_|cut_|copper|resin/],
+  ['nature',tr("Природа и растения"),/grass|dirt|sand|gravel|clay|mud|moss|snow|ice|podzol|mycelium|farmland|leaves|sapling|flower|tulip|rose|dandelion|poppy|orchid|allium|azure|oxeye|cornflower|lily|daisy|petals|fern|bush|vine|kelp|seagrass|coral|cactus|sugar_cane|pumpkin|melon|mushroom|fungus|roots|nylium|wart|wheat|carrots|potatoes|beetroots|berry|cocoa|dripleaf|spore|azalea|lichen|sculk|frogspawn|egg|hay|bamboo|torchflower|pitcher|eyeblossom|leaf_litter|firefly|grass|dried|creaking|sponge|bee|water|lava|magma|soul_soil|chorus|sprout|propagule|lilac|peony|pickle|shrub|icicle|sulfur/],
+  ['use',tr("Функциональные"),/chest|barrel|furnace|smoker|crafting|table|anvil|grindstone|loom|stonecutter|cauldron|brewing|enchanting|lectern|composter|bell|bookshelf|beehive|pot|scaffolding|ladder|chain|bars|cobweb|spawner|vault|conduit|respawn|lodestone|bed|door|trapdoor|fence|sign|shelf/],
  ]
-}
+}})
 // which subcategory list applies to a resource and where it falls in it
 export function subcategory(d){
  const kind=d.item?'item':d.block?'block':''
