@@ -2,7 +2,7 @@ import {setupPickers} from './picker'
 import {createCatalog} from './catalog'
 import {buildExport,mountEditor,metadata} from './description'
 import {Brush,Eraser,PaintBucket,Pipette,Pencil,ZoomIn,ZoomOut,Bold,Italic,Underline,Strikethrough,RemoveFormatting,ChevronLeft,Globe,CloudDownload,List,Folder,ChevronRight,CheckCircle2,Box,Boxes,FilePlus,FolderOpen,FolderPlus,FileArchive,Save,Undo2,Redo2,Download,Star,Plus,Search,SlidersHorizontal,MoreHorizontal,Image,LayoutGrid,Hand,Grid3X3,RotateCcw,Expand,Sun,Play,Pause,Check,ArrowLeftRight,ChevronDown,PanelLeft,PanelRight,Copy,Clock3,History,Trash2,Package,Square,Layers,Eye,FileJson,MousePointer2,ArrowRight,Monitor,BookOpen,Info,X,Focus,Pin,Palette,Settings,Sparkles,RefreshCw} from 'lucide'
-import {prep,lookup,resolve,describe,short,textureKey,filesFor} from './models'
+import {prep,lookup,resolve,describe,short,textureKey,filesFor,geometryFixes,generated,locate} from './models'
 import {show,view,clear,remove,reset,invalidate,bitmap,player} from './render'
 import {mountPaint} from './paint'
 import {glyphs,ttf} from './mcfont'
@@ -233,6 +233,7 @@ async function loadProject(op){
  let keep=new Set(r.payload.results.map(p=>p.id))
  for(let p of packs)if(!keep.has(p.id))rpc('release',{id:p.id})
  await setGame(s.version)
+ await loadGenerated([...Object.entries(s.edits||{}),...(s.undo||[]).concat(s.redo||[]).flatMap(a=>a.patch).flatMap(([k,f,t])=>[[k,f],[k,t]])])
  packs=r.payload.results.map(prep);edits=s.edits;undo=s.undo;redo=s.redo;favorites=new Set(s.favorites);current=+s.current||0;if(!source())current=0
  draft=s.draft||{};key=String(s.key);selected.clear();category.value=filter.value='all';query.value=''
  refresh(true);auto()
@@ -440,9 +441,19 @@ async function replace(full=false){
   }
  }
  if(!files.size){toast('В выбранном паке нет таких файлов. Попробуйте «С моделью и связями».');return}
+ // smart transfer: carry the source's model geometry for this texture only, inlined so shared templates stay intact
+ let fixes=[]
+ for(const f of [...files])if(f.endsWith('.png')&&changes[f]===p.id)for(const fix of geometryFixes(p,main(),f,get)){
+  if(changes[fix.model]!==undefined)continue
+  if(fix.owner===fix.model&&get(p,fix.model,false)===p){changes[fix.model]=p.id;files.add(fix.model);continue}
+  fixes.push(fix);changes[fix.model]='pending'
+  for(const t of Object.values(fix.json.textures||{}))if(typeof t==='string'&&!t.startsWith('#')){
+   const tk=locate(t,'textures');if(get(p,tk,false)===p&&!get(main(),tk)&&changes[tk]===undefined){changes[tk]=p.id;files.add(tk)}
+  }
+ }
  let affected=[]
  for(const pack of [main(),game])if(pack)for(const model of Object.keys(pack.data)){
-  if(!model.includes('/models/')||files.has(model))continue
+  if(!model.includes('/models/')||files.has(model)||changes[model]!==undefined)continue
   let refs=pack.json(model)?.textures
   if(refs&&Object.values(refs).some(t=>{
    if(typeof t!=='string'||t.startsWith('#'))return false
@@ -450,7 +461,7 @@ async function replace(full=false){
    return files.has('assets/'+ns+'/textures/'+s+'.png')
   }))affected.push(short(model))
  }
- let message=(skipped?'Пропущено ресурсов без файла в этом паке — '+skipped+'.\n':'')+(affected.length>1?'Изменения затронут и другие модели, в том числе '+[...new Set(affected)].slice(0,5).join(', ')+'.\n':'')
+ let message=(fixes.length?'У «'+clean(p.name)+'» своя геометрия для этой текстуры. Packsmith перенесёт её только для '+[...new Set(fixes.map(x=>short(x.model)))].slice(0,4).join(', ')+', другие модели не изменятся.\n':'')+(skipped?'Пропущено ресурсов без файла в этом паке — '+skipped+'.\n':'')+(affected.length>1?'Изменения затронут и другие модели, в том числе '+[...new Set(affected)].slice(0,5).join(', ')+'.\n':'')
  if(full||keys.length>1||message){
   const png=Object.keys(changes).filter(k=>k.endsWith('.png')&&changes[k])
   const before=png.length===1&&get(main(),png[0])?.image(png[0]),after=png.length===1&&p.image(png[0])
@@ -458,7 +469,19 @@ async function replace(full=false){
   const question=strip?'Заменить текстуру?':Object.keys(changes).length===1?'Перенести файл?':'Перенести выбранные файлы?'
   if(!await modal(question,strip+'<p>'+esc(clean(p.name)+' → '+clean(main().name))+'</p><p class="warn">'+esc(message)+'</p><pre>'+esc(Object.keys(changes).map(f=>(changes[f]?'＋ ':'− ')+f).join('\n'))+'</pre>','Применить'))return
  }
+ if(fixes.length&&!await wait('Переношу геометрию…',async()=>{
+  for(const fix of fixes){
+   const text=JSON.stringify(fix.json,null,2),id=await rpc('paint',{json:text})
+   generated.set(id,JSON.parse(text));changes[fix.model]='paint:'+id;files.add(fix.model)
+  }
+  return true
+ }))return
  commit(changes,keys,keys.length===1?name(keys[0]):'Выбрано ресурсов — '+keys.length,clean(p.name)+' · Файлов '+files.size)
+}
+async function loadGenerated(pairs){
+ await Promise.all(pairs.filter(([k,v])=>k.endsWith('.json')&&String(v).startsWith('paint:')&&!generated.has(v.slice(6))).map(async([,v])=>{
+  try{generated.set(v.slice(6),await (await fetch('/paint/'+v.slice(6)+'.json')).json())}catch{}
+ }))
 }
 async function paint(){
  const p=source(),file=resolve(p,key,get,variant).primary,src=get(p,file),url=src?.image(file)

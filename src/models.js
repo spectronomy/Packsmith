@@ -22,10 +22,35 @@ export function prep(p){
 }
 // A texture drawn in Packsmith: edits[k]='paint:<id>', the PNG is served from /paint/<id>.png
 const painted=new Map()
+// generated models (edits[k]='paint:<id>' on a .json key): text kept here, loaded from /paint/<id>.json when a project opens
+export const generated=new Map()
 export function paintPack(id,k){
- const key=id+'|'+k
- if(!painted.has(key))painted.set(key,{id,name:'Рисунок Packsmith',path:'',vanilla:false,keys:[k],index:new Map([[k,0]]),sizes:[0],crc:[id],data:{},links:new Map(),json:()=>null,image:x=>x===k?'/paint/'+id.slice(6)+'.png':''})
+ const key=id+'|'+k,model=k.endsWith('.json')
+ if(!painted.has(key))painted.set(key,{id,name:model?'Геометрия Packsmith':'Рисунок Packsmith',path:'',vanilla:false,keys:[k],index:new Map([[k,0]]),sizes:[0],crc:[id],data:{},links:new Map(),json:x=>x===k&&model?generated.get(id.slice(6))??null:null,image:x=>x===k&&!model?'/paint/'+id.slice(6)+'.png':''})
  return painted.get(key)
+}
+// a model with its inherited elements and textures inlined, as pack p resolves it
+export function flatten(p,m,get){
+ let k=m,textures={},owner=null,ownerJson=null,seen=0
+ while(k&&seen++<20){
+  const j=get(p,k)?.json(k);if(!j)break
+  textures={...j.textures,...textures}
+  if(!owner&&Array.isArray(j.elements)){owner=k;ownerJson=j}
+  k=typeof j.parent==='string'?locate(j.parent,'models'):''
+ }
+ return owner?{owner,elements:ownerJson.elements,json:{...ownerJson,textures}}:{owner:null}
+}
+// models that draw texture f, where pack S's geometry differs from what the main pack would use:
+// S's texture is laid out for S's UVs, so the texture alone would land on the wrong faces
+export function geometryFixes(S,main,f,get){
+ const out=[],cands=new Set([...(S.links.get(f)||[]),...(get.game?.links.get(f)||[]),...(main.links.get(f)||[])])
+ for(const m of cands){
+  const j=get(S,m)?.json(m)
+  if(!Object.values(j?.textures||{}).some(t=>typeof t==='string'&&!t.startsWith('#')&&locate(t,'textures')===f))continue
+  const a=flatten(S,m,get),b=flatten(main,m,get)
+  if(a.owner&&JSON.stringify(a.elements)!==JSON.stringify(b.elements))out.push({model:m,...a})
+ }
+ return out
 }
 export function lookup(packs,game,edits){
  const byId=new Map(packs.map(p=>[p.id,p]));

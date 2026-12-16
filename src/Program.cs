@@ -59,7 +59,7 @@ partial class Window:Form{
      }else if(Regex.IsMatch(f,@"^skin-\d\.png$")){
       stream=Resource(f);
      }else if(f.StartsWith("paint/")){
-      var name=f[6..];if(Regex.IsMatch(name,"^[a-f0-9]{32}\\.png$")&&File.Exists(Path.Combine(home,"paint",name)))stream=new MemoryStream(File.ReadAllBytes(Path.Combine(home,"paint",name)));
+      var name=f[6..];if(Regex.IsMatch(name,"^[a-f0-9]{32}\\.(png|json)$")&&File.Exists(Path.Combine(home,"paint",name))){stream=new MemoryStream(File.ReadAllBytes(Path.Combine(home,"paint",name)));if(name.EndsWith(".json"))mime="application/json";}
      }else if(f=="" || f=="bundle.js" || f=="style.css"){
       stream=Resource(f==""?"index.html":f);
       mime=f==""?"text/html; charset=utf-8":f=="style.css"?"text/css":"application/javascript";
@@ -203,7 +203,7 @@ partial class Window:Form{
   }
   case "reveal":{
    var rid=Str(q,"id")??"";
-   if(rid.StartsWith("paint:")&&Regex.IsMatch(rid[6..],"^[a-f0-9]{32}$")){Process.Start("explorer.exe","/select,\""+Path.Combine(home,"paint",rid[6..]+".png")+"\"");return true;}
+   if(rid.StartsWith("paint:")&&Regex.IsMatch(rid[6..],"^[a-f0-9]{32}$")){var pf=Path.Combine(home,"paint",rid[6..]+".png");if(!File.Exists(pf))pf=Path.ChangeExtension(pf,".json");Process.Start("explorer.exe","/select,\""+pf+"\"");return true;}
    var p=packs[rid];string file=p.path;
    if(p.files.TryGetValue(Str(q,"key")??"",out var f)&&f.disk!=null)file=f.disk;
    Process.Start("explorer.exe","/select,\""+file+"\"");return true;
@@ -261,6 +261,17 @@ partial class Window:Form{
   }
   case "paint":{
    // painted textures are content-addressed files, so undo/redo and saved projects only keep the id
+   // generated models (smart texture transfer) share the store as .json
+   var json=Str(q,"json");
+   if(json!=null){
+    if(json.Length>1048576)throw new IOException("Модель слишком большая.");
+    using(JsonDocument.Parse(json)){}
+    var bytes=System.Text.Encoding.UTF8.GetBytes(json);
+    var jid=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..32].ToLowerInvariant();
+    var jdir=Path.Combine(home,"paint");Directory.CreateDirectory(jdir);
+    var jfile=Path.Combine(jdir,jid+".json");if(!File.Exists(jfile))await File.WriteAllBytesAsync(jfile,bytes);
+    return jid;
+   }
    var png=Convert.FromBase64String(Str(q,"png")??"");
    if(png.Length<8||png.Length>16777216||png[0]!=0x89||png[1]!=(byte)'P')throw new IOException("Не удалось сохранить рисунок.");
    var id=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png))[..32].ToLowerInvariant();

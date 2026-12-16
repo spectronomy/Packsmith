@@ -111,7 +111,7 @@ static class Writer{
   foreach(var (k,id) in changes){
    if(id==null)sources.Remove(k);
    else if(id.StartsWith("paint:")){
-    var file=Path.Combine(paintDir,id[6..]+".png");
+    var file=Path.Combine(paintDir,id[6..]+(k.EndsWith(".json",StringComparison.OrdinalIgnoreCase)?".json":".png"));
     if(!Regex.IsMatch(id[6..],"^[a-f0-9]{32}$")||!File.Exists(file))throw new InvalidDataException("Не найден рисунок для "+k);
     if(!Pack.Safe(k))throw new InvalidDataException("Недопустимый путь: "+k);
     sources[k]=null;painted[k]=file;

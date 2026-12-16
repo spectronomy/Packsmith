@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {prep,lookup,resolve,filesFor} from './models.js'
+import {prep,lookup,resolve,filesFor,geometryFixes} from './models.js'
 
 const block='assets/example/models/block/a.json'
 const parent='assets/example/models/block/cube.json'
@@ -34,3 +34,17 @@ test('malformed parent cycles terminate',()=>{
  assert.equal(resolve(cyclic,parent,lookup([cyclic],null,{})).pieces.length,0)
 })
 
+test('texture from a pack with its own shared template brings that geometry, inlined per model',()=>{
+ const t='assets/minecraft/models/block/template_sign.json',m='assets/minecraft/models/block/oak_sign.json',f='assets/minecraft/textures/block/oak_sign.png'
+ const g=pack('g',{[t]:{parent:'block/block',elements:[{from:[0,0,0],to:[16,8,2],faces:{north:{uv:[0,0,12,6],texture:'#all'}}}]},[m]:{parent:'minecraft:block/template_sign',textures:{all:'minecraft:block/oak_sign'}},[f]:'png'})
+ const main=pack('main',{[f]:'png'}),src=pack('src',{[f]:'png',[t]:{parent:'block/block',elements:[{from:[0,0,0],to:[16,8,2],faces:{north:{uv:[0,0,16,8],texture:'#all'}}}]}})
+ const get=lookup([main,src],g,{})
+ const [fix,...rest]=geometryFixes(src,main,f,get)
+ assert.equal(rest.length,0)
+ assert.equal(fix.model,m)
+ assert.equal(fix.owner,t)
+ assert.deepEqual(fix.json.elements[0].faces.north.uv,[0,0,16,8])
+ assert.equal(fix.json.textures.all,'minecraft:block/oak_sign')
+ assert.equal(fix.json.parent,'block/block')
+ assert.equal(geometryFixes(main,main,f,get).length,0)
+})
