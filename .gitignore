@@ -5,3 +5,5 @@ src/obj/
 src/node_modules/
 src/bundle.js
 src/credits.txt
+*.exe.old
+*.exe.download
