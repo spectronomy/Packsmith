@@ -15,7 +15,7 @@ export function flood(data,w,h,x,y,rgba){
  return n
 }
 
-export function mountPaint(root,img,{icon,esc}){
+export function mountPaint(root,img,{icon,esc,changed=()=>{}}){
  const w=img.width,h=img.height
  let zoom=Math.max(1,Math.min(32,Math.floor(Math.min(560/w,380/h)))),tool='pencil',color='#ffffff',alpha=255,dirty=false
  const hex=([r,g,b])=>'#'+[r,g,b].map(n=>n.toString(16).padStart(2,'0')).join('')
@@ -27,7 +27,7 @@ export function mountPaint(root,img,{icon,esc}){
  const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),wrap=root.querySelector('.paintCanvas')
  canvas.width=w;canvas.height=h;ctx.drawImage(img,0,0)
  const undo=[],redo=[]
- const snap=()=>{undo.push(ctx.getImageData(0,0,w,h));if(undo.length>60)undo.shift();redo.length=0}
+ const snap=()=>{undo.push(ctx.getImageData(0,0,w,h));if(undo.length>Math.min(60,Math.max(3,Math.floor(33554432/(w*h*4)))))undo.shift();redo.length=0}
  function layout(){
   wrap.style.width=w*zoom+'px';wrap.style.height=h*zoom+'px';wrap.style.setProperty('--z',zoom+'px')
   wrap.classList.toggle('fine',zoom<6);root.querySelector('#paintZoom').textContent=zoom*100+'%'
@@ -52,7 +52,7 @@ export function mountPaint(root,img,{icon,esc}){
   const [x,y]=cell(e)
   if(tool==='pick'||e.altKey){const d=ctx.getImageData(x,y,1,1).data;if(d[3])setColor(hex(d),d[3]);if(tool==='pick')setTool('pencil');return}
   snap();dirty=true
-  if(tool==='fill'){const img=ctx.getImageData(0,0,w,h);flood(img.data,w,h,x,y,rgba());ctx.putImageData(img,0,0);swatches();return}
+  if(tool==='fill'){const img=ctx.getImageData(0,0,w,h);flood(img.data,w,h,x,y,rgba());ctx.putImageData(img,0,0);swatches();changed();return}
   canvas.setPointerCapture(e.pointerId);last=[x,y];plot(x,y)
  }
  canvas.onpointermove=e=>{
@@ -62,8 +62,8 @@ export function mountPaint(root,img,{icon,esc}){
   while(true){plot(x0,y0);if(x0===x&&y0===y)break;const e2=2*err;if(e2>=dy){err+=dy;x0+=sx}if(e2<=dx){err+=dx;y0+=sy}}
   last=[x,y]
  }
- canvas.onpointerup=canvas.onpointercancel=()=>{if(last){last=null;swatches()}}
- function step(from,to){if(!from.length)return;to.push(ctx.getImageData(0,0,w,h));ctx.putImageData(from.pop(),0,0);dirty=true;swatches()}
+ canvas.onpointerup=canvas.onpointercancel=()=>{if(last){last=null;swatches();changed()}}
+ function step(from,to){if(!from.length)return;to.push(ctx.getImageData(0,0,w,h));ctx.putImageData(from.pop(),0,0);dirty=true;swatches();changed()}
  root.onclick=e=>{
   const b=e.target.closest('button');if(!b)return
   if(b.dataset.tool)setTool(b.dataset.tool)
@@ -80,9 +80,9 @@ export function mountPaint(root,img,{icon,esc}){
  root.querySelector('#paintAlpha').oninput=e=>setColor(color,+e.target.value)
  root.querySelector('.paintStage').onwheel=e=>{if(!e.ctrlKey&&!e.altKey)return;e.preventDefault();zoom=e.deltaY<0?Math.min(64,zoom*2):Math.max(1,zoom>>1);layout()}
  const keys=e=>{
-  if(!root.isConnected){document.removeEventListener('keydown',keys,true);return}
+  if(!root.isConnected||root.closest('[hidden]')||document.querySelector('dialog[open]'))return
   if(e.target.matches('input')&&e.target.type!=='range')return
-  const k=e.key.toLowerCase()
+  const k=e.code.replace('Key','').toLowerCase()
   if(e.ctrlKey&&(k==='z'||k==='y')){e.preventDefault();e.stopPropagation();(k==='z')!==e.shiftKey?step(undo,redo):step(redo,undo);return}
   const t=Object.keys(tools).find(t=>tools[t][2].toLowerCase()===k)
   if(t&&!e.ctrlKey){e.preventDefault();e.stopPropagation();setTool(t)}
@@ -92,6 +92,8 @@ export function mountPaint(root,img,{icon,esc}){
  const top=root.querySelector('[data-swatch]');if(top){const [c,a]=top.dataset.swatch.split('|');setColor(c,+a)}
  return {
   get dirty(){return dirty},
+  destroy:()=>document.removeEventListener('keydown',keys,true),
+  data:()=>canvas.toDataURL().split(',')[1],
   png:()=>new Promise(ok=>canvas.toBlob(b=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(b)},'image/png'))
  }
 }

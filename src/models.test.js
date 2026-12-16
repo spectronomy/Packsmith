@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {prep,lookup,resolve,filesFor,geometryFixes} from './models.js'
+import {prep,lookup,resolve,filesFor,geometryFixes,describe,subcategory,numberedGroups} from './models.js'
 
 const block='assets/example/models/block/a.json'
 const parent='assets/example/models/block/cube.json'
@@ -47,4 +47,22 @@ test('texture from a pack with its own shared template brings that geometry, inl
  assert.equal(fix.json.textures.all,'minecraft:block/oak_sign')
  assert.equal(fix.json.parent,'block/block')
  assert.equal(geometryFixes(main,main,f,get).length,0)
+})
+test('vanilla subcategories by name',()=>{
+ const s=k=>subcategory(describe('assets/minecraft/textures/'+k+'.png'))?.sub
+ assert.equal(s('item/bow_pulling_1'),'weapon')
+ assert.equal(s('item/iron_axe'),'tool')
+ assert.equal(s('item/iron_pickaxe'),'tool')
+ assert.equal(s('item/diamond_chestplate'),'armor')
+ assert.equal(s('item/cooked_beef'),'food')
+ assert.equal(s('block/oak_log_top'),'wood')
+ assert.equal(s('block/deepslate_iron_ore'),'ore')
+ assert.equal(s('block/red_wool'),'wool')
+ assert.equal(subcategory(describe('assets/mymod/textures/item/bow.png')),null)
+})
+test('numbered files group under their lowest number',()=>{
+ const k=n=>'assets/minecraft/textures/item/bow_pulling_'+n+'.png'
+ const g=numberedGroups([k(2),k(0),k(10),k(1),'assets/minecraft/textures/item/bow.png','assets/minecraft/textures/item/clock_00.png'])
+ assert.deepEqual([...g.keys()],[k(0)])
+ assert.deepEqual(g.get(k(0)),[k(0),k(1),k(2),k(10)])
 })

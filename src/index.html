@@ -4,17 +4,19 @@
 <button data-a="file">Файл</button><button data-a="edit">Правка</button><button data-a="view">Вид</button><button data-a="help" class="extra">Справка</button>
 <i class="line editOnly"></i><div id="actions"></div><span class="space"></span>
 <button data-a="online" id="getPacks" title="Скачать ресурс-паки"></button><button data-a="settings" id="prefs" class="icon" title="Настройки" aria-label="Настройки"></button><div id="version"></div><button data-a="save" id="save"></button><button data-a="export" class="primary" id="export"></button></header>
+<nav id="desk" hidden></nav>
 <section id="home"></section>
 <main hidden><aside id="left">
 <div class="cap">Ресурс-паки <span class="space"></span><button data-a="add"></button></div><div id="packs"></div>
 <div class="cap border">Каталог<span class="space"></span><button data-a="filter"></button></div>
 <label id="searchbar"><input id="query" placeholder="Найти ресурс" autocomplete="off"><kbd>Ctrl F</kbd></label>
-<div id="filters"><select id="category" aria-label="Категория"></select><select id="filter" aria-label="Фильтр"></select></div>
+<div id="filters"><select id="category" aria-label="Категория"></select><select id="filter" aria-label="Фильтр"></select></div><div id="subcats" hidden></div><div id="scope" hidden></div>
 <div id="list"></div></aside>
 <div id="lh" class="handle"></div>
 <section id="center">
+<section id="bench" class="clip" hidden></section>
 <div id="modes"></div>
-<div id="scene"><div id="grid"></div><div id="big" class="slot"></div><div id="label"></div><div id="tools"></div><div id="axis"></div><div id="hint"></div></div>
+<div id="scene"><div id="grid"></div><div id="big" class="slot"></div><div id="split" hidden><div class="slot"></div><div class="splitLabel"></div></div><div id="label"></div><div id="tools"></div><div id="axis"></div><div id="hint"></div></div>
 <div id="gallery" class="clip" hidden></div>
 <div id="bh" class="handle"></div><div id="compare"><div class="cap">Сравнение<span id="qty"></span><span class="space"></span><span class="small extra">Правый клик для замены</span></div><div id="cards" class="clip"></div></div>
 </section>

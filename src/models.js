@@ -25,8 +25,8 @@ const painted=new Map()
 // generated models (edits[k]='paint:<id>' on a .json key): text kept here, loaded from /paint/<id>.json when a project opens
 export const generated=new Map()
 export function paintPack(id,k){
- const key=id+'|'+k,model=k.endsWith('.json')
- if(!painted.has(key))painted.set(key,{id,name:model?'Геометрия Packsmith':'Рисунок Packsmith',path:'',vanilla:false,keys:[k],index:new Map([[k,0]]),sizes:[0],crc:[id],data:{},links:new Map(),json:x=>x===k&&model?generated.get(id.slice(6))??null:null,image:x=>x===k&&!model?'/paint/'+id.slice(6)+'.png':''})
+ const key=id+'|'+k,model=k.endsWith('.json')||k.endsWith('.mcmeta')
+ if(!painted.has(key))painted.set(key,{id,name:model?'JSON Packsmith':'Рисунок Packsmith',path:'',vanilla:false,keys:[k],index:new Map([[k,0]]),sizes:[0],crc:[id],data:{},links:new Map(),json:x=>x===k&&model?generated.get(id.slice(6))??null:null,image:x=>x===k&&!model?'/paint/'+id.slice(6)+'.png':''})
  return painted.get(key)
 }
 // a model with its inherited elements and textures inlined, as pack p resolves it
@@ -66,7 +66,7 @@ export function locate(ref,dir){
  let [ns,...rest]=ref.split(':');let path=rest.length?rest.join(':'):ns;
  return 'assets/'+(rest.length?ns:'minecraft')+'/'+dir+'/'+path+(dir==='textures'?'.png':'.json')
 }
-export const short=k=>k?.split('/').pop().replace(/\.(json|png)$/,'')||''
+export const short=k=>String(k??"").split('/').pop().replace(/\.(json|png)$/,'')||''
 export const textureKey=k=>k.replace(/\/models\/(block|item)\//,'/textures/$1/').replace('/blockstates/','/textures/block/').replace('/items/','/textures/item/').replace(/\.json$/,'.png')
 export function describe(k){
  const [,ns,folder,...parts]=k.split('/');
@@ -110,12 +110,12 @@ export function resolve(p,k,get,variant=0,all=false){
   if(s?.variants){
    let entries=Object.entries(s.variants).sort(([a],[b])=>score(b)-score(a))
    function score(x){return (x.match(/(=straight|=bottom|=north|=false|=lower|=single|=0\b)/g)||[]).length}
-   for(const [name,val] of entries)for(const obj of arr(val))variants.push({name:name||'Обычный',targets:[obj]})
+   for(const [name,val] of entries)for(const obj of arr(val))if(typeof obj?.model==="string")variants.push({name:name||'Обычный',targets:[obj]})
   }
   if(Array.isArray(s?.multipart)){
-   let combined=s.multipart.filter(m=>!m.when||/north|south|up/.test(JSON.stringify(m.when))).map(m=>arr(m.apply)[0]).filter(Boolean)
+   let combined=s.multipart.filter(m=>m&&(!m.when||/north|south|up/.test(JSON.stringify(m.when)))).map(m=>arr(m.apply)[0]).filter(Boolean)
    if(combined.length)variants.push({name:'Сборка',targets:combined})
-   for(const m of s.multipart)for(const a of arr(m.apply))variants.push({name:short(a.model),targets:[a]})
+   for(const m of s.multipart)for(const a of arr(m?.apply))if(typeof a?.model==="string")variants.push({name:short(a.model),targets:[a]})
   }
   targets=all?variants.flatMap(v=>v.targets):variants[variant]?.targets||variants[0]?.targets||[]
   if(!targets.length)targets=[{key:locate(d.ns+':block/'+d.id,'models')}]
@@ -125,7 +125,7 @@ export function resolve(p,k,get,variant=0,all=false){
   if(opts.length){
    opts=[...new Map(opts.map(a=>[a.model,a])).values()]
    opts.forEach(a=>variants.push({name:short(a.model),targets:[a]}))
-   targets=all?opts:def?.model?.type?.endsWith('composite')?opts:[opts[variant]||opts[0]]
+   targets=all?opts:String(def?.model?.type).endsWith('composite')?opts:[opts[variant]||opts[0]]
   }else targets=[{key:locate(d.ns+':item/'+d.id,'models')}]
  }
  if(png&&d.block&&targets.length===1&&targets[0].key&&!available(targets[0].key)){
@@ -159,7 +159,7 @@ export function resolve(p,k,get,variant=0,all=false){
   if(!m)return {}
   chain.add(key)
   let parent=m.parent?model(locate(m.parent,'models'),chain):{}
-  if(all)for(let ov of arr(m.overrides))if(ov.model&&targets.length<4096)targets.push(ov)
+  if(all)for(let ov of arr(m.overrides))if(ov?.model&&targets.length<4096)targets.push(ov)
   return {...parent,...m,textures:{...parent.textures,...m.textures},display:{...parent.display,...m.display}}
  }
  for(const target of targets){
@@ -175,7 +175,7 @@ export function resolve(p,k,get,variant=0,all=false){
   }
   for(const t of Object.keys(m.textures||{}))addTex(tex('#'+t))
   if(Array.isArray(m.elements)&&m.elements.length){
-   for(const el of m.elements)for(const f of Object.values(el.faces||{}))addTex(tex(f.texture))
+   for(const el of m.elements)for(const f of Object.values(el?.faces||{}))addTex(tex(f?.texture))
    pieces.push({m,tex,target,key})
   }else if(m.textures?.layer0){
    const layers=Object.keys(m.textures).filter(t=>/^layer\d+$/.test(t)).sort().map(t=>tex('#'+t))
@@ -195,7 +195,7 @@ export function resolve(p,k,get,variant=0,all=false){
   }
  }
  let primary=png?k:[...textures].find(key=>available(key))||textureKey(k)
- if(png&&pieces.length&&pieces[0].key&&!pieces.some(part=>part.layers?.includes(k)||part.m.elements?.some(el=>Object.values(el.faces||{}).some(f=>part.tex(f.texture)===k))))issues.push('Текстура вне выбранного варианта')
+ if(png&&pieces.length&&pieces[0].key&&!pieces.some(part=>part.layers?.includes(k)||part.m.elements?.some(el=>Object.values(el?.faces||{}).some(f=>part.tex(f?.texture)===k))))issues.push('Текстура вне выбранного варианта')
  return {d,pieces,deps,textures,primary,variants,issues}
 }
 export function filesFor(p,key,get,full,variant=0){
@@ -216,3 +216,48 @@ export function filesFor(p,key,get,full,variant=0){
 }
 
 
+// vanilla subcategories, matched by resource name; first matching rule wins, the rest is «Прочее»
+const W='oak|spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|pale_oak|crimson|warped|bamboo|poplar'
+export const subcategories={
+ item:[
+  ['weapon','Оружие',/^(bow|crossbow|trident|mace|shield)(_|$)|sword|arrow|spear|wind_charge/],
+  ['tool','Инструменты',/pickaxe|(^|_)axe$|shovel|(^|_)hoe$|shears|fishing_rod|flint_and_steel|^brush|spyglass|compass|recovery_compass|clock|^lead$|on_a_stick|bucket|bundle|goat_horn|totem/],
+  ['armor','Броня',/helmet|chestplate|leggings|boots|horse_armor|wolf_armor|nautilus_armor|elytra|harness/],
+  ['food','Еда',new RegExp('^(apple|golden_apple|enchanted_golden_apple|bread|cookie|cake|pumpkin_pie|melon_slice|sweet_berries|glow_berries|chorus_fruit|popped_chorus_fruit|dried_kelp|honey_bottle|rotten_flesh|spider_eye|carrot|golden_carrot|potato|baked_potato|poisonous_potato|beetroot|beetroot_soup|mushroom_stew|rabbit_stew|suspicious_stew|beef|porkchop|chicken|mutton|rabbit|cod|salmon|tropical_fish|pufferfish)$|^cooked_')],
+  ['potion','Зелья',/potion|bottle|dragon_breath|glistering_melon|fermented_spider_eye|brewing/],
+  ['egg','Яйца призыва',/spawn_egg/],
+  ['disc','Пластинки',/music_disc|disc_fragment/],
+  ['dye','Красители',/_dye$/],
+  ['ride','Транспорт',/boat|minecart|saddle|_raft/],
+  ['decor','Блоки и декор',/door|sign|candle|cushion|lantern|chain|banner_pattern|painting|item_frame|flower_pot|armor_stand|campfire|bell|cauldron|hopper|comparator|repeater/],
+  ['paper','Карты и книги',/(^|_)map$|book|name_tag|firework/],
+  ['material','Материалы',/ingot|nugget|_scrap|^(diamond|emerald|coal|charcoal|lapis_lazuli|quartz|redstone|stick|string|feather|leather|flint|paper|book|brick|nether_brick|sugar|wheat|egg|blue_egg|brown_egg|gunpowder|slime_ball|magma_cream|nether_star|ender_pearl|ender_eye|ghast_tear|clay_ball|honeycomb|shulker_shell|echo_shard|phantom_membrane|rabbit_hide|rabbit_foot|nautilus_shell|heart_of_the_sea|ink_sac|glow_ink_sac|glowstone_dust|breeze_rod|heavy_core|resin_clump|resin_brick|blaze_rod|blaze_powder|bone|bone_meal|amethyst_shard|prismarine_shard|prismarine_crystals|armadillo_scute|turtle_scute|trial_key|ominous_trial_key)$|^raw_|_seeds$|smithing_template|_sherd/],
+ ],
+ block:[
+  ['wood','Дерево',new RegExp('^(stripped_)?('+W+')_(planks|log|wood|stem|hyphae|door|trapdoor|fence|sign|hanging|shelf|mosaic|block)|_planks')],
+  ['ore','Руды и минералы',/_ore|ancient_debris|^raw_.+_block|^(diamond|emerald|gold|iron|copper|coal|lapis|redstone|netherite|amethyst)_block|amethyst|_bud$/],
+  ['redstone','Редстоун',/redstone|repeater|comparator|piston|observer|dispenser|dropper|hopper|lever|button|pressure_plate|tripwire|daylight|^target|rail|tnt|note_block|jukebox|crafter|lightning_rod|copper_bulb|slime|honey_block/],
+  ['light','Свет',/torch|lantern|lamp|glowstone|shroomlight|froglight|campfire|end_rod|beacon|^fire|soul_fire|^light$/],
+  ['wool','Шерсть и ковры',/wool|carpet/],
+  ['glass','Стекло',/glass/],
+  ['color','Цветные блоки',/concrete|terracotta|candle|_bed|banner|shulker/],
+  ['stone','Камень и кирпич',/stone|cobble|granite|diorite|andesite|deepslate|tuff|calcite|basalt|blackstone|brick|prismarine|purpur|quartz|obsidian|netherrack|bedrock|end_|polished_|smooth_|chiseled_|cut_|copper|resin/],
+  ['nature','Природа и растения',/grass|dirt|sand|gravel|clay|mud|moss|snow|ice|podzol|mycelium|farmland|leaves|sapling|flower|tulip|rose|dandelion|poppy|orchid|allium|azure|oxeye|cornflower|lily|daisy|petals|fern|bush|vine|kelp|seagrass|coral|cactus|sugar_cane|pumpkin|melon|mushroom|fungus|roots|nylium|wart|wheat|carrots|potatoes|beetroots|berry|cocoa|dripleaf|spore|azalea|lichen|sculk|frogspawn|egg|hay|bamboo|torchflower|pitcher|eyeblossom|leaf_litter|firefly|grass|dried|creaking|sponge|bee|water|lava|magma|soul_soil|chorus|sprout|propagule|lilac|peony|pickle|shrub|icicle|sulfur/],
+  ['use','Функциональные',/chest|barrel|furnace|smoker|crafting|table|anvil|grindstone|loom|stonecutter|cauldron|brewing|enchanting|lectern|composter|bell|bookshelf|beehive|pot|scaffolding|ladder|chain|bars|cobweb|spawner|vault|conduit|respawn|lodestone|bed|door|trapdoor|fence|sign|shelf/],
+ ]
+}
+// which subcategory list applies to a resource and where it falls in it
+export function subcategory(d){
+ const kind=d.item?'item':d.block?'block':''
+ if(!kind||d.ns!=='minecraft')return null
+ const id=d.id.split('/').pop().replace(/(_\d+|_overlay|_top|_bottom|_side|_front|_back|_inner|_outer|_end|_on|_off|_lit|_open|_stage\d*|_particle)+$/,'')
+ return {kind,sub:subcategories[kind].find(r=>r[2].test(id))?.[0]||'other'}
+}
+// files that differ only by a trailing number (bow_pulling_0…2) share a group; heads list them in order
+export function numberedGroups(keys){
+ const by=new Map()
+ for(const k of keys){const m=k.match(/^(.+)_(\d+)(\.[a-z]+)$/);if(m){const b=m[1]+m[3];if(!by.has(b))by.set(b,[]);by.get(b).push([+m[2],k])}}
+ const groups=new Map()
+ for(const list of by.values())if(list.length>1){list.sort((a,b)=>a[0]-b[0]);groups.set(list[0][1],list.map(x=>x[1]))}
+ return groups
+}

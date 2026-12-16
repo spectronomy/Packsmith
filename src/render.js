@@ -35,7 +35,7 @@ function quad(g,mat,points,uv,turn=0){
  geo.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3))
  geo.setAttribute('uv',new T.Float32BufferAttribute(coords.flat().map(n=>n/16),2))
  geo.setIndex([0,2,1,0,3,2]);geo.computeVertexNormals()
- g.add(new T.Mesh(geo,mat))
+ const mesh=new T.Mesh(geo,mat);g.add(mesh);return mesh
 }
 function texture(img,anim,ticks){
  const map=new T.Texture(img); map.colorSpace=T.SRGBColorSpace
@@ -103,7 +103,7 @@ function sprite(group,img,material,z){
 }
 function pose(obj,tr){
  if(!tr)return
- const [x,y,z]=tr.rotation||[0,0,0]
+ const [x,y,z]=Array.isArray(tr.rotation)?tr.rotation:[0,0,0]
  obj.rotation.set(x*rad,y*rad,z*rad,'XYZ');obj.position.fromArray(tr.translation||[0,0,0]);obj.scale.fromArray(tr.scale||[1,1,1])
 }
 // Held-item figure: a Minecraft 64×64 skin when one is chosen, else the plain mannequin
@@ -194,7 +194,7 @@ async function build(pack,key,get,mode,variant){
     if(tex){sprite(group,tex.image,mat(k),7.5+i*.025);drawn=true}
    })
   }else for(const el of part.m.elements.slice(0,2048)){
-   if(!Array.isArray(el.from)||!Array.isArray(el.to))continue
+   if(!Array.isArray(el?.from)||!Array.isArray(el.to))continue
    const pivot=new T.Group(),box=new T.Group(),r=el.rotation
    if(r){
     pivot.position.fromArray(r.origin||[8,8,8]);box.position.copy(pivot.position).negate()
@@ -204,9 +204,10 @@ async function build(pack,key,get,mode,variant){
     }else pivot.rotation.set((r.x||0)*rad,(r.y||0)*rad,(r.z||0)*rad)
    }
    for(const [dir,f] of Object.entries(el.faces||{})){
-    let pair=face(dir,el.from,el.to);if(!pair||!f.texture)continue
+    let pair=face(dir,el.from,el.to);if(!pair||!f?.texture)continue
     let k=part.tex(f.texture)
-    quad(box,mat(k,f.tintindex>=0),pair[0],f.uv||pair[1],Number(f.rotation)||0);drawn=true
+    const mesh=quad(box,mat(k,f.tintindex>=0),pair[0],Array.isArray(f.uv)?f.uv:pair[1],Number(f.rotation)||0)
+    mesh.userData.origin={model:part.key,texture:k,dir,ref:f.texture};drawn=true
    }
    pivot.add(box);group.add(pivot)
   }
@@ -231,6 +232,18 @@ async function build(pack,key,get,mode,variant){
  }}
 }
 const slots=new Map()
+export function pickFace(el,x,y){
+ const m=slots.get(el)?.model
+ if(!m?.camera)return null
+ const r=el.getBoundingClientRect(),ray=new T.Raycaster()
+ ray.setFromCamera({x:2*(x-r.left)/r.width-1,y:1-2*(y-r.top)/r.height},m.camera)
+ return ray.intersectObject(m.root,true).find(hit=>hit.object.userData.origin)?.object.userData.origin
+}
+export function cameraState(){return {...view,y:view.y+turn}}
+export function setCamera(state){
+ reset()
+ for(const k of Object.keys(view))if(typeof view[k]==='boolean'?typeof state?.[k]==='boolean':Number.isFinite(state?.[k]))view[k]=state[k]
+}
 let dirty=true,turn=0,lastSpin=null,frameRequest=null,animationTimer=null
 let visibleAnimations=[],canSpin=false
 export const view={x:.48,y:-.68,zoom:1,dx:0,dy:0,spin:false,light:1}
@@ -316,6 +329,7 @@ function draw(time){
    visibleAnimations.push(animation)
   }
   renderer.render(scene,camera)
+  if(el.id==='big')(m.camera??=new T.OrthographicCamera()).copy(camera)
  }
  lastSpin=view.spin&&canSpin?time:null
  schedule()

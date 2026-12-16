@@ -1,26 +1,47 @@
+import {themes,fonts,defaults,preference,applyPalette,themeOptions} from './appearance.js'
 import {setupPickers} from './picker'
 import {createCatalog} from './catalog'
 import {buildExport,mountEditor,metadata} from './description'
 import {Brush,Eraser,PaintBucket,Pipette,Pencil,ZoomIn,ZoomOut,Bold,Italic,Underline,Strikethrough,RemoveFormatting,ChevronLeft,Globe,CloudDownload,List,Folder,ChevronRight,CheckCircle2,Box,Boxes,FilePlus,FolderOpen,FolderPlus,FileArchive,Save,Undo2,Redo2,Download,Star,Plus,Search,SlidersHorizontal,MoreHorizontal,Image,LayoutGrid,Hand,Grid3X3,RotateCcw,Expand,Sun,Play,Pause,Check,ArrowLeftRight,ChevronDown,PanelLeft,PanelRight,Copy,Clock3,History,Trash2,Package,Square,Layers,Eye,FileJson,MousePointer2,ArrowRight,Monitor,BookOpen,Info,X,Focus,Pin,Palette,Settings,Sparkles,RefreshCw} from 'lucide'
-import {prep,lookup,resolve,describe,short,textureKey,filesFor,geometryFixes,generated,locate} from './models'
+import {prep,lookup,resolve,describe,short,textureKey,filesFor,geometryFixes,generated,locate,subcategory,subcategories,numberedGroups} from './models'
 import {show,view,clear,remove,reset,invalidate,bitmap,player} from './render'
-import {mountPaint} from './paint'
+import {createStudio} from './studio'
+import {welcome,changelog} from './welcome'
+import {isCode} from './audit'
+import {pickFace} from './render'
+import {House,Network,AlertCircle,ArrowUp,ArrowDown,Columns2} from 'lucide'
 import {glyphs,ttf} from './mcfont'
-const icons={Sparkles,RefreshCw,Brush,Eraser,PaintBucket,Pipette,Pencil,ZoomIn,ZoomOut,Settings,Bold,Italic,Underline,Strikethrough,RemoveFormatting,ChevronLeft,Globe,CloudDownload,List,Folder,ChevronRight,CheckCircle2,Box,Boxes,FilePlus,FolderOpen,FolderPlus,FileArchive,Save,Undo2,Redo2,Download,Star,Plus,Search,SlidersHorizontal,MoreHorizontal,Image,LayoutGrid,Hand,Grid3X3,RotateCcw,Expand,Sun,Play,Pause,Check,ArrowLeftRight,ChevronDown,PanelLeft,PanelRight,Copy,Clock3,History,Trash2,Package,Square,Layers,Eye,FileJson,MousePointer2,ArrowRight,Monitor,BookOpen,Info,X,Focus,Pin,Palette}
+import {pixel,brands} from './pixelicons'
+const icons={House,Network,AlertCircle,ArrowUp,ArrowDown,Columns2,Sparkles,RefreshCw,Brush,Eraser,PaintBucket,Pipette,Pencil,ZoomIn,ZoomOut,Settings,Bold,Italic,Underline,Strikethrough,RemoveFormatting,ChevronLeft,Globe,CloudDownload,List,Folder,ChevronRight,CheckCircle2,Box,Boxes,FilePlus,FolderOpen,FolderPlus,FileArchive,Save,Undo2,Redo2,Download,Star,Plus,Search,SlidersHorizontal,MoreHorizontal,Image,LayoutGrid,Hand,Grid3X3,RotateCcw,Expand,Sun,Play,Pause,Check,ArrowLeftRight,ChevronDown,PanelLeft,PanelRight,Copy,Clock3,History,Trash2,Package,Square,Layers,Eye,FileJson,MousePointer2,ArrowRight,Monitor,BookOpen,Info,X,Focus,Pin,Palette}
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)]
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
-const icon=(name,size=16)=>{let [tag,attrs,children]=icons[name]||Box
+const icon=(name,size=16)=>{
+ if(brands[name])return '<svg class="mark '+name+'" fill="currentColor" viewBox="0 0 24 24" width="'+size+'" height="'+size+'"><path d="'+brands[name]+'"/></svg>'
+ if(document.documentElement.dataset.icons==='pixel'&&pixel[name])return '<svg fill="currentColor" shape-rendering="crispEdges" viewBox="0 0 24 24" width="'+size+'" height="'+size+'">'+pixel[name]+'</svg>'
+ let [tag,attrs,children]=icons[name]||Box
  return '<svg fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="'+size+'" height="'+size+'">'+children.map(([t,a])=>'<'+t+' '+Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'}
 const btn=(a,ic,text='',title='',cls='',disabled=false)=>'<button data-a="'+a+'" aria-label="'+esc(title||text)+'" title="'+esc(title||text)+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+(ic?icon(ic):'')+esc(text)+'</button>'
 const options=(a,v)=>Object.entries(a).map(([k,t])=>'<option value="'+esc(k)+'" '+(k==v?'selected':'')+'>'+esc(t)+'</option>').join('')
 const clean=s=>s?.replace(/§./g,'')||''
 const kb=n=>n<1024?n+' Б':(n/1024).toFixed(1)+' КБ'
 const delay=n=>new Promise(r=>setTimeout(r,n))
-// [label, bg, ink, accent, title-bar colour]
-const themes={dark:['Тёмная','#141414','#f2f2f2','#ededed','#161616'],light:['Светлая','#fbfbfb','#171717','#171717','#f9f9f9'],deepslate:['Сланец','#0f141d','#e4e9f1','#2f6fe0','#10161f'],forest:['Лес','#0e1511','#e2ebe5','#4cc27b','#0f1612'],nether:['Незер','#170f10','#f1e5e3','#d23b3f','#181011'],end:['Энд','#110f18','#ebe7f3','#e6dc8c','#121019'],prismarine:['Призмарин','#0b1615','#ddeeec','#43c6b5','#0c1716']}
-const fonts={sans:'Geist',head:'Пиксельные заголовки',all:'Пиксельный везде'}
 const skins={s1:['Странник','/skin-1.png'],s2:['Робот','/skin-2.png'],s3:['Тень','/skin-3.png'],none:['Манекен','']}
-const look=k=>{const v=localStorage.getItem(k),set={theme:themes,font:fonts,skin:skins}[k];return Object.hasOwn(set,v??'')?v:Object.keys(set)[0]}
+// app settings beyond theme/font/skin: [section, label, options, default]
+const prefs={
+ icons:['Внешний вид','Иконки',{line:'Обычные',pixel:'Пиксельные'},'line'],
+ glow:['Внешний вид','Кнопки Modrinth и CurseForge',{on:'В цветах сервисов',off:'Как остальные'},'on'],
+ packOnly:['Каталог','При выборе пака-источника',{on:'Только его ресурсы',off:'Весь каталог'},'on'],
+ groups:['Каталог','Номерные файлы (bow_pulling_0, _1, _2…)',{on:'Одной группой',off:'Отдельно'},'on'],
+ subcats:['Каталог','Подкатегории ванильных ресурсов',{on:'Показывать',off:'Скрыть'},'on'],
+ newTab:['Вкладки','Кнопка «+»',{ask:'Спрашивать',copy:'Копия вкладки',project:'Новый проект'},'ask'],
+ lastTab:['Вкладки','Закрытие последней вкладки',{home:'Открывает главную',keep:'Оставляет пустую сборку'},'home'],
+ stage:['Предпросмотр','Фон сцены',{theme:'Цвет темы',gray:'Серый',light:'Светлый',black:'Чёрный'},'theme'],
+ spin:['Предпросмотр','Автовращение при запуске',{off:'Выключено',on:'Включено'},'off'],
+ grid3d:['Предпросмотр','Сетка под моделью',{on:'Показывать',off:'Скрыть'},'on'],
+}
+const stages={theme:'',gray:'#373737',light:'#858585',black:'#111111'}
+const pref=k=>preference(prefs[k][2],localStorage.getItem(k),prefs[k][3])
+const look=k=>preference({theme:themes,font:fonts,skin:skins}[k],localStorage.getItem(k),defaults[k])
 let mcFont=null
 // Minecraft's own font, built from the installed client; Pixelify Sans stays the fallback
 function loadMcFont(){
@@ -46,15 +67,23 @@ function skinPreviews(root){
  }
 }
 function applyLook(){
- const r=document.documentElement,t=look('theme');r.dataset.theme=t;r.dataset.font=look('font');player.skin=skins[look('skin')][1];pixelGrid()
- rpc('chrome',{dark:t!=='light',color:themes[t][4]}).catch(()=>{})
+ const r=document.documentElement,t=look('theme');applyPalette(r,t);r.dataset.font=look('font');r.dataset.icons=pref('icons');r.dataset.glow=pref('glow');r.style.setProperty('--stage',stages[pref('stage')]);player.skin=skins[look('skin')][1];pixelGrid()
+ rpc('chrome',{dark:t!=='light',color:themes[t].rail}).catch(()=>{})
 }
+function fontNote(f){return f==='sans'?'Geist для интерфейса, моноширинный шрифт для кода.':document.documentElement.dataset.mc?'Minecraft '+document.documentElement.dataset.mc+' · Код и пути остаются моноширинными.':'Для пиксельного текста используется Pixelify Sans, пока нет шрифта из клиента.'}
 function settingsSheet(){
- const t=look('theme'),f=look('font')
- return '<div class="settingTitle">Тема</div><div class="themes">'+Object.entries(themes).map(([k,[label,bg,ink,accent,chrome]])=>'<button data-a="theme" data-v="'+k+'" class="theme'+(k==='dark'||k==='light'?' base':'')+(k===t?' on':'')+'" aria-pressed="'+(k===t)+'"><span class="swatch" style="--s-bg:'+bg+';--s-ink:'+ink+';--s-accent:'+accent+';--s-chrome:'+chrome+'"><span class="sw-side"><i></i><i></i><i></i></span><span class="sw-main"><span class="sw-top"></span><span class="sw-tiles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="sw-btn"></span></span></span><span class="label">'+label+(k===t?icon('Check',14):'')+'</span></button>').join('')+
-  '</div><div class="settingTitle">Шрифт интерфейса</div><div class="segmented">'+Object.entries(fonts).map(([k,l])=>'<button data-a="font" data-v="'+k+'" class="'+(k===f?'on':'')+'" aria-pressed="'+(k===f)+'">'+l+'</button>').join('')+'</div><p class="fontSample">'+(document.documentElement.dataset.mc?'Шрифт из вашего Minecraft '+esc(document.documentElement.dataset.mc)+'. Размер подогнан под пиксели экрана.':f==='sans'?'Пиксельный шрифт берётся из установленного Minecraft, без клиента используется похожий Pixelify Sans.':'Minecraft не найден, поэтому используется похожий шрифт Pixelify Sans.')+' Пути к файлам и JSON остаются моноширинными.</p>'+
-  '<div class="settingTitle">Обновления</div>'+updateRow()+'<div class="settingTitle">Персонаж в режиме «В руке»</div><div class="skins">'+Object.entries(skins).map(([k,[label,url]])=>'<button data-a="skin" data-v="'+k+'" class="skin'+(k===look('skin')?' on':'')+'" aria-pressed="'+(k===look('skin'))+'"><canvas width="16" height="32" data-skin="'+url+'"></canvas><span class="label">'+label+(k===look('skin')?icon('Check',14):'')+'</span></button>').join('')+'</div>'
+ const t=look('theme'),f=look('font'),fontHint=fontNote(f)
+ return '<h3 class="settingSection">Оформление</h3><div class="settingTitle">Тема</div><div class="themes">'+themeOptions(t,icon)+'</div>'+
+  '<div class="settingTitle">Шрифт интерфейса</div><div class="segmented">'+Object.entries(fonts).map(([k,l])=>'<button data-a="font" data-v="'+k+'" class="'+(k===f?'on':'')+'" aria-pressed="'+(k===f)+'">'+l+'</button>').join('')+'</div><p class="fontSample">'+esc(fontHint)+'</p>'+
+  Object.entries(prefs).map(([k,[sec,label,opts]],i,all)=>(all[i-1]?.[1][0]!==sec?'<h3 class="settingSection">'+sec+'</h3>':'')+'<div class="settingTitle">'+esc(label)+'</div><div class="segmented opts">'+Object.entries(opts).map(([v,l])=>'<button data-a="pref" data-k="'+k+'" data-v="'+v+'" class="'+(v===pref(k)?'on':'')+'" aria-pressed="'+(v===pref(k))+'">'+esc(l)+'</button>').join('')+'</div>').join('')+
+  '<h3 class="settingSection">Обновления</h3>'+updateRow()+'<div class="settingTitle">Персонаж в режиме «В руке»</div><div class="skins">'+Object.entries(skins).map(([k,[label,url]])=>'<button data-a="skin" data-v="'+k+'" class="skin'+(k===look('skin')?' on':'')+'" aria-pressed="'+(k===look('skin'))+'"><canvas width="16" height="32" data-skin="'+url+'"></canvas><span class="label">'+label+(k===look('skin')?icon('Check',14):'')+'</span></button>').join('')+'</div><div class="settingsFoot">'+btn('prefReset','RotateCcw','Сбросить все настройки','','soft')+'</div>'
 }
+// icons and catalog rows are baked into markup, so a setting change re-renders what is on screen
+function rerender(){
+ chromeIcons();header();studio.bar();categoryLabel()
+ if(!$('#home').hidden)home();else{refresh();renderScene()}
+}
+function chromeIcons(){$('#getPacks').innerHTML=icon('CloudDownload',16)+'<span>Загрузить</span>';$('#prefs').innerHTML=icon('Settings',16)}
 let seq=0,waiting=new Map(),toastTimer,busy=false
 const channel=window.chrome.webview
 channel.addEventListener('message',({data:{seq,value,error}})=>{
@@ -86,7 +115,11 @@ let draft={},editor=null
 
 function modal(title,html,ok='Готово',cancel='Отмена',onopen){
  if(dlg.open)dlg.close()
- dlg.innerHTML='<h2 id="modalHeading">'+esc(title)+'</h2>'+html+'<div class="flex dialogActions">'+(cancel?btn('cancel','',cancel,'','soft'):'')+btn('ok','',ok,'','primary')+'</div>'
+ const sheet=ok===null
+ const heading='<h2 id="modalHeading">'+esc(title)+'</h2>'
+ const actions=sheet?'':'<div class="flex dialogActions">'+(cancel?btn('cancel','',cancel,'','soft'):'')+btn('ok','',ok,'','primary')+'</div>'
+ dlg.innerHTML=sheet?'<div class="sheetHead">'+heading+btn('cancel','X','','Закрыть','sheetClose')+'</div>'+html:heading+html+actions
+ dlg.scrollTop=0
  const strip=dlg.querySelector('.difference')
  if(strip)dlg.prepend(strip)
  dlg.returnValue='';dlg.showModal();onopen?.()
@@ -108,24 +141,49 @@ function menu(anchor,items,context={}){
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menu'))$('#menu').hidden=true})
 const categories={all:'Все ресурсы',block:'Блоки',item:'Предметы',state:'Состояния блоков',model:'Модели JSON',def:'Модели предметов',entity:'Сущности',gui:'Интерфейс',environment:'Окружение',mod:'Моды',other:'Прочие'}
-const filters={all:'Все',diff:'Различаются',changed:'Изменённые',missing:'Нет в основном',fav:'Избранное',anim:'С анимацией',custom:'Своя модель',source:'В выбранном'}
+const filters={all:'Все',diff:'Различаются',changed:'Изменённые',missing:'Нет в основном',fav:'Избранное',anim:'С анимацией',custom:'Своя модель',source:'Только выбранный пак'}
 let info,packs=[],game=null,ru={},en={},chosen=[],current=0,key='',edits={},undo=[],redo=[],favorites=new Set(),selected=new Set(),catalog=[],filtered=[],names=new Map(),get,mode='3d',variant=0,observer,revision=0,resolution=0,resetOnLoad=true,autoEnabled=true,sessionIcon=null
 const main=()=>packs[0],source=()=>packs[current],name=k=>names.get(k)?.title||short(k),byID=id=>packs.find(p=>p.id===id)
-const selectedKeys=()=>selected.size?[...selected]:key?[key]:[]
+// a collapsed group head stands for all of its numbered files
+const selectedKeys=()=>(selected.size?[...selected]:key?[key]:[]).flatMap(k=>groups.has(k)&&!openGroups.has(k)?groups.get(k):[k])
+let groups=new Map(),openGroups=new Set(),sub='all'
+const kindOf=c=>({item:'item',def:'item',block:'block',state:'block'})[c]
 const dirtyCount=()=>Object.keys(edits).length
 const category=$('#category'),filter=$('#filter'),query=$('#query')
-new ResizeObserver(([e])=>{
- category.options[0].text=e.contentRect.width<245?'Категории':'Все ресурсы'
-}).observe($('#left'))
+let faceHit=null,contentRevision=0,templateCategory=''
+function columns(){
+ $('#lh').hidden=$('#left').hidden;$('#rh').hidden=$('#right').hidden
+ $('main').style.gridTemplateColumns=($('#left').hidden?'0 0':'var(--left) 3px')+' minmax(0,1fr) '+($('#right').hidden?'0 0':'3px var(--right)')
+ invalidate();renderList()
+}
+function restoreTab(s){
+ clearTimeout(debounce)
+ current=Math.max(0,packs.findIndex(p=>p.id===s.id))
+ mode=Object.hasOwn(modeNames,s.mode)?s.mode:'3d';variant=Number(s.variant)||0
+ query.value=s.q||'';category.value=Object.hasOwn(categories,s.cat)?s.cat:'all';filter.value=Object.hasOwn(filters,s.filter)?s.filter:'all'
+ resolution=+s.resolution||0;$('[data-a=filter]').classList.toggle('on',!!resolution);selected.clear();key=s.key;faceHit=null
+ refresh()
+ if(s.scroll!==undefined)$('#list').scrollTop=Number(s.scroll)||0;else $('#list').scrollTop=Math.max(0,filtered.indexOf(key)*46-92);$('#gallery').scrollTop=Number(s.gallery)||0
+ renderList()
+}
+const studio=createStudio({$,$$,icon,esc,btn,options,rpc,modal,act,menu,toast,auto,confirmBox,wait,commit,loadGenerated,columns,
+ metadata:exportMetadata,redraw:renderScene,landing:home,restore:restoreTab,revision:()=>contentRevision,
+ state:()=>({packs,game,get,current,key,mode,variant,edits,undo,draft,resolution}),projectTabs:()=>projectTabs(),face:()=>{const hit=faceHit;faceHit=null;return hit}
+})
+function categoryLabel(){
+ const width=$('#left').clientWidth
+ category.options[0].text=look('font')==='all'?(width<306?'Тип':'Категория'):width<245?'Категории':'Все ресурсы'
+}
+new ResizeObserver(categoryLabel).observe($('#left'))
 function header(){
  const off=!packs.length
- $('#actions').innerHTML=btn('undo','Undo2','','Отменить • Ctrl+Z','',!undo.length)+btn('redo','Redo2','','Повторить • Ctrl+Y','',!redo.length)+'<i class="line extra"></i>'+btn('left','PanelLeft','','Каталог','extra')+btn('right','PanelRight','','Свойства','extra')
+ $('#actions').innerHTML=btn('commands','Search','','Палитра команд · Ctrl+Shift+P')+btn('undo','Undo2','','Отменить • Ctrl+Z','',!undo.length)+btn('redo','Redo2','','Повторить • Ctrl+Y','',!redo.length)+'<i class="line extra"></i>'+btn('left','PanelLeft','','Каталог','extra')+btn('right','PanelRight','','Свойства','extra')
  $('#save').innerHTML=icon('Save');$('#save').title='Сохранить проект • Ctrl+S';$('#save').disabled=off
  $('#export').innerHTML=icon('Download',15)+'Экспорт';$('#export').disabled=off
  $('#version').innerHTML='<span class="extra">Minecraft Java</span><select id="versions" title="Базовые модели из локального клиента Minecraft">'+options({'':'Без клиента',...Object.fromEntries(clientList()),jar:'Обзор JAR…'},game?.name||'')+'</select>'
  $('#versions').onchange=e=>{const v=e.target.value;fetching=info.versions.includes(v)||v==='jar'?'':v;wait(fetching?'Скачиваю Minecraft '+v+'…':'Читаю модели Java…',async()=>{try{resetOnLoad=false;await setGame(v);refresh(true);auto()}finally{fetching=''}})}
- document.body.classList.toggle('start',off)
- $('footer').innerHTML=(off?'':icon('Boxes',14)+filtered.length+' из '+catalog.length+' ресурсов<i></i>'+ 'Изменено файлов: '+dirtyCount()+(selected.size>1?'<i></i>Выбрано: '+selected.size:''))+'<span class="space"></span>'+(game?'Java '+esc(game.name)+'<i></i>Формат '+game.format:'Без базовых моделей')
+ document.body.classList.toggle('start',off||studio.atHome)
+ $('footer').innerHTML=(off?'':icon('Boxes',14)+filtered.length+' из '+catalog.length+'<span class="footerNoun">ресурсов</span><i></i>Изменено '+dirtyCount()+(selected.size>1?'<i></i>Выбрано: '+selected.size:''))+'<span class="space"></span>'+(game?'Java '+esc(game.name)+'<i></i>Формат '+game.format:'Без базовых моделей')
 }
 
 // installed clients plus every release on Mojang's servers; the rest download on first pick
@@ -147,7 +205,7 @@ async function setGame(v){
  if(game&&!info.versions.includes(game.name))info.versions.unshift(game.name)
  try{ru=JSON.parse(obj?.ru||'{}')}catch{ru={}}
  en=game?.json('assets/minecraft/lang/en_us.json')||{}
- if(old&&old.id!==game?.id)rpc('release',{id:old.id})
+ if(old&&old.id!==game?.id)release(old.id)
 }
 
 let covers=new Map(),libraryMode=localStorage.getItem('packsView')==='list'?'list':'grid'
@@ -176,13 +234,13 @@ function paintSelection(){
  if(b){
   b.disabled=!chosen.length
   b.innerHTML='Открыть'+(chosen.length?' ('+chosen.length+')':'')+icon('ArrowRight',16)
-  $('#selection').innerHTML=chosen.length?'<span>Основной пак</span><strong class="ellipsis">'+esc(clean(chosen[0]).replace(/\.zip$/i,''))+'</strong>':'Первый выбранный пак станет основным'
+  $('#selection').innerHTML=packs.length?'Выбранные паки будут добавлены в текущий проект':chosen.length?'<span>Основной пак</span><strong class="ellipsis">'+esc(clean(chosen[0]).replace(/\.zip$/i,''))+'</strong>':'Первый выбранный пак станет основным'
  }
- if(dlg.open){const ok=dlg.querySelector('[data-a=ok]');ok.disabled=!chosen.length;ok.textContent='Добавить ('+chosen.length+')'}
+ if(dlg.open&&dlg.querySelector('.local')){const ok=dlg.querySelector('[data-a=ok]');ok.disabled=!chosen.length;ok.textContent='Добавить ('+chosen.length+')'}
 }
 function localOptions(search=''){
  const arr=info.local.map((n,i)=>[n,i]).filter(([n])=>clean(n).toLowerCase().includes(search.toLowerCase()))
- const list=$('.local')
+ const list=dlg.open?dlg.querySelector('.local'):$('#home .local');if(!list)return
  list.className='local '+(dlg.open?'list':libraryMode)
  list.innerHTML=arr.map(([n,i])=>'<button class="option" data-local="'+i+'" title="'+esc(clean(n))+'"><div class="cover">'+cover(n)+'</div><div class="packTitle">'+esc(clean(n).replace(/\.zip$/i,''))+'</div><small></small><div class="tick"></div></button>').join('')||'<div class="emptyNote">'+(info.local.length?'Ничего не найдено':'Добавьте ZIP или папку с диска')+'</div>'
  paintSelection()
@@ -191,18 +249,20 @@ function localOptions(search=''){
 const searchField=()=>'<label class="find">'+icon('Search',16)+'<input id="localq" placeholder="Поиск по пакам" aria-label="Поиск по пакам" autocomplete="off"></label>'
 const library=()=>'<div class="library">'+searchField()+'<div class="local"></div></div>'
 function initLibrary(){
- chosen=[];localOptions();$('#localq').oninput=e=>localOptions(e.target.value)
+ chosen=[];localOptions();(dlg.open?dlg.querySelector('#localq'):$('#localq')).oninput=e=>localOptions(e.target.value)
 }
 function home(){
+ ++revision;observer?.disconnect()
+ rpc('recents').then(recent=>{info.recent=recent;if(!$('#home').hidden&&$('.welcome'))$('.welcome').outerHTML=welcome({esc,btn,icon,info,p:main()})})
  $('#viewport').hidden=true
  $('main').hidden=true;$('#home').hidden=false
- $('#home').innerHTML='<aside class="nav"><div class="group">Библиотека</div>'+btn('local','Boxes','Ресурс-паки','','on') +btn('online','Globe','Modrinth')+btn('curse','CloudDownload','CurseForge')+btn('downloads','Download','Загрузки')+'<div class="group">С диска</div>'+btn('zip','FileArchive','Выбрать ZIP')+btn('folder','FolderPlus','Выбрать папку')+'<div class="group">Проекты</div>'+btn('load','FolderOpen','Открыть проект')+(info.last?btn('resume','History','Продолжить работу'):'')+'<span class="space"></span>'+btn('settings','Settings','Настройки')+btn('help','BookOpen','Справка')+'<div class="meta">Packsmith '+esc(info.app||'')+'</div></aside>'+
- '<section class="library"><div class="libraryTop"><div><div class="crumb">'+icon('Folder',14)+'.minecraft '+icon('ChevronRight',12)+' resourcepacks</div><h1>Ресурс-паки <span id="count"></span></h1></div><div class="space"></div>'+searchField()+'<div class="switch">'+btn('cardsview','LayoutGrid','','Сетка',libraryMode==='grid'?'on':'')+btn('listview','List','','Список',libraryMode==='list'?'on':'')+'</div></div><div class="local"></div><div class="homebar"><span id="selection" class="ellipsis"></span><span class="space"></span>'+btn('import','','Открыть','','primary',true)+'</div></section>'
- initLibrary();header()
+ $('#home').innerHTML='<aside class="nav"><div class="group">Packsmith</div>'+btn('home','House','Главная','','on')+btn('local','Boxes','Ресурс-паки') +btn('online','modrinth','Modrinth','','store mr')+btn('curse','curseforge','CurseForge','','store cf')+btn('downloads','Download','Загрузки')+'<div class="group">С диска</div>'+btn('zip','FileArchive','Выбрать ZIP')+btn('folder','FolderPlus','Выбрать папку')+'<div class="group">Инструменты</div>'+btn('commands','Search','Все команды')+btn('changes','History','Что нового')+'<span class="space"></span>'+btn('settings','Settings','Настройки')+btn('help','BookOpen','Справка')+'<div class="meta">Packsmith '+esc(info.app||'')+'</div></aside>'+
+ '<section class="library">'+welcome({esc,btn,icon,info,p:main()})+'<div class="libraryTop"><div><div class="crumb">'+icon('Folder',14)+'.minecraft '+icon('ChevronRight',12)+' resourcepacks</div><h1>Ресурс-паки <span id="count"></span></h1></div><div class="space"></div>'+searchField()+'<div class="switch">'+btn('cardsview','LayoutGrid','','Сетка',libraryMode==='grid'?'on':'')+btn('listview','List','','Список',libraryMode==='list'?'on':'')+'</div></div><div class="local"></div><div class="homebar"><span id="selection" class="ellipsis"></span><span class="space"></span>'+btn('import','','Открыть','','primary',true)+'</div></section>'
+ initLibrary();header();adaptSearch()
 }
 
 async function importPacks(op,files){
- let payload=await rpc(op,{names:op==='fromDownloads'?files:chosen},op==='drop'?files:undefined)
+ let payload=await rpc(op,{format:game?.format||15,names:op==='fromDownloads'?files:chosen},op==='drop'?files:undefined)
  if(!payload)return
  if(op==='fromDownloads'&&!payload.results.length)throw Error(payload.errors[0]||'Архив не найден. Обновите список загрузок.')
  if(payload.errors.length)await modal('Не удалось добавить часть паков','<p>'+esc(payload.errors.join('\n'))+'</p>','Закрыть','')
@@ -213,36 +273,77 @@ async function importPacks(op,files){
    let fmt=main().format,closest=info.versions.filter(v=>info.formats[v]>=15&&fmt>=15).sort((a,b)=>Math.abs(info.formats[a]-fmt)-Math.abs(info.formats[b]-fmt))[0]
    let v=[closest,'1.21.5','1.20.1',info.versions[0]].find(v=>info.versions.includes(v));if(v)await setGame(v)
   }
+  if(first)$('#list').scrollTop=0
+  if(first&&op==='template'){templateCategory=files;category.value=files;draft={name:'Мой ресурс-пак'}}
   if(first)current=Math.min(1,packs.length-1);else if(current===0&&packs.length>1)current=packs.length-1
   if(op==='fromDownloads'&&payload.results.length)current=packs.findIndex(p=>p.id===payload.results[0].id)
   refresh(true);auto()
  }
 }
 function project(){
- return {schema:1,draft,paths:packs.map(p=>p.path),revisions:packs.map(p=>p.revision),edits,undo,redo,current,key,version:game?.name||'',favorites:[...favorites]}
+ return {schema:1,session:studio.session(),templateCategory,draft,paths:packs.map(p=>p.path),revisions:packs.map(p=>p.revision),edits,undo,redo,current,key,version:game?.name||'',favorites:[...favorites]}
+}
+// project tabs: every open project keeps its own packs, edits and history; the live one sits in the globals
+let spaces=[{}],space=0
+const blank=()=>({packs:[],game,ru,en,edits:{},undo:[],redo:[],favorites:new Set(),current:0,key:'',draft:{},templateCategory:'',mode:'3d',variant:0,session:null})
+const projectName=()=>clean(main()?.name)||'Новый проект'
+function park(){return {packs,game,ru,en,edits,undo,redo,favorites,current,key,draft,templateCategory,mode,variant,session:packs.length?studio.session():null,name:projectName()}}
+function unpark(w){
+ ;({packs,game,ru,en,edits,undo,redo,favorites,current,key,draft,templateCategory,mode,variant}=w)
+ selected.clear();resolution=0;query.value='';filter.value=category.value='all'
+ studio.reset(w.session)
+ if(packs.length&&studio.active){index();studio.resume()}else if(packs.length)refresh(true);else{refresh();home()}
+ header();studio.bar()
+}
+// the client and packs are shared by path between projects, so only free them once no project uses them
+const release=id=>{if(!spaces.some((w,i)=>i!==space&&(w.game?.id===id||w.packs?.some(p=>p.id===id))))rpc('release',{id})}
+function switchProject(n){
+ if(n===space||!spaces[n])return
+ spaces[space]=park();space=n;unpark(spaces[n]);auto()
+}
+function addProject(){spaces[space]=park();spaces.push(blank());switchProject(spaces.length-1)}
+async function closeProject(n){
+ const live=n===space,w=live?park():spaces[n]
+ if(w.undo.length&&!await confirmBox('Закрыть проект «'+w.name+'»?','Несохранённые замены пропадут. Сохраните проект через Ctrl+S, если он ещё нужен.','Закрыть'))return
+ if(live){spaces[space]=w;space=n?n-1:1;unpark(spaces[space])}
+ spaces.splice(n,1);if(space>n)space--
+ for(const id of new Set([w.game?.id,...w.packs.map(p=>p.id)]))if(id&&game?.id!==id&&!packs.some(p=>p.id===id))release(id)
+ studio.bar();auto()
+}
+function projectTabs(){
+ if(spaces.length<2)return ''
+ return '<div class="projects">'+spaces.map((w,i)=>'<div class="projTab '+(i===space?'active':'')+'" title="Проект"><button data-a="switchproject" data-n="'+i+'">'+icon('Package',14)+'<span class="ellipsis">'+esc(i===space?projectName():w.name)+'</span></button><button data-a="closeproject" data-n="'+i+'" class="x" aria-label="Закрыть проект" title="Закрыть проект">'+icon('X',12)+'</button></div>').join('')+'</div>'
 }
 function auto(){
  if(!autoEnabled||!packs.length)return
  rpc('auto',{project:project()}).then(()=>info.last=true).catch(e=>toast('Ошибка автосохранения — '+e.message))
 }
-async function loadProject(op){
- let r=await rpc(op);if(!r)return
+async function loadProject(op,path){
+ let r=await rpc(op,{path});if(!r)return
  let s=r.state
  if(s.schema!==1||r.payload.errors.length||!r.payload.results.length)throw Error(r.payload.errors.join('\n')||'Неверный проект')
+ const validId=id=>id==null||id===''||typeof id==='string'&&(/^[A-F0-9]{20}$/.test(id)||/^paint:[a-f0-9]{32}$/.test(id))
+ const validPair=([k,id])=>typeof k==='string'&&k.startsWith('assets/')&&validId(id)
+ if(!Object.entries(s.edits||{}).every(validPair)||![...(s.undo||[]),...(s.redo||[])].every(a=>Array.isArray(a.patch)&&a.patch.every(tuple=>validPair(tuple)&&validId(tuple[2]))))throw Error('Не удалось прочитать замены в проекте')
  if(r.payload.results.some((p,i)=>s.revisions[i]!==p.revision)&&!await confirmBox('Изменились исходники','Часть паков отличается от сохранённой версии. Проверьте замены перед экспортом.','Продолжить'))return
  let keep=new Set(r.payload.results.map(p=>p.id))
- for(let p of packs)if(!keep.has(p.id))rpc('release',{id:p.id})
- await setGame(s.version)
+ for(let p of packs)if(!keep.has(p.id))release(p.id)
+ if(s.version&&!info.versions.includes(s.version))toast("Клиент из проекта не установлен. Выберите его в списке версий.")
+ await setGame(info.versions.includes(s.version)?s.version:"")
  await loadGenerated([...Object.entries(s.edits||{}),...(s.undo||[]).concat(s.redo||[]).flatMap(a=>a.patch).flatMap(([k,f,t])=>[[k,f],[k,t]])])
  packs=r.payload.results.map(prep);edits=s.edits;undo=s.undo;redo=s.redo;favorites=new Set(s.favorites);current=+s.current||0;if(!source())current=0
- draft=s.draft||{};key=String(s.key);selected.clear();category.value=filter.value='all';query.value=''
- refresh(true);auto()
+ studio.reset(s.session);templateCategory=s.templateCategory||'';draft=s.draft||{};key=String(s.key);selected.clear();category.value=filter.value='all';query.value=''
+ if(studio.active){index();studio.resume()}else {$('#list').scrollTop=0;refresh(true)}
+ auto()
 }
 function index(){
+ contentRevision++
  get=lookup(packs,game,edits)
  let all=new Set()
  for(let p of packs)for(let k of p.keys)if(k.startsWith('assets/')&&(k.endsWith('.png')||/\/(models|blockstates|items)\/.+\.json$/.test(k)||/\.(jem|jpm|properties)$/.test(k)))all.add(k)
- for(const k of game?.keys||[])if(k.includes('/blockstates/')&&k.endsWith('.json'))all.add(k)
+ for(const k of game?.keys||[])if(k.includes('/blockstates/')&&k.endsWith('.json')||templateCategory&&(/\/(models|textures|items)\//.test(k)&&/\.(json|png)$/.test(k)))all.add(k)
+ for(const k of Object.keys(edits))if(edits[k]&&/\.(json|png|mcmeta)$/.test(k))all.add(k)
+ for(const p of packs)for(const k of p.keys)if(k.endsWith('.png.mcmeta'))all.add(k)
  names.clear()
  let lang={...ru},english={...en}
  for(const p of packs)for(const k of p.keys)if(k.endsWith('/lang/ru_ru.json'))Object.assign(lang,p.json(k));else if(k.endsWith('/lang/en_us.json'))Object.assign(english,p.json(k))
@@ -251,16 +352,19 @@ function index(){
   let title=lang[prefix]||english[prefix]||base.replaceAll('_',' ').replace(/^./,x=>x.toUpperCase())
   if(typeof title!=='string')title=base
   let type=d.type
-  names.set(k,{title,type,item:d.item,ns:d.ns,search:[k,title,english[prefix],base.replaceAll('_',' ')].join(' ').toLowerCase().replaceAll('ё','е')})
+  names.set(k,{title,type,item:d.item,ns:d.ns,sub:subcategory(d)?.sub,search:[k,title,english[prefix],base.replaceAll('_',' ')].join(' ').toLowerCase().replaceAll('ё','е')})
  }
  catalog=[...all].sort((a,b)=>Object.keys(categories).indexOf(names.get(a).type)-Object.keys(categories).indexOf(names.get(b).type)||a.localeCompare(b))
 }
 function refresh(reindex=false){
- if(!packs.length){clear();home();return}
+ if(!packs.length){clear();studio.reset();home();return}
  $('#home').hidden=true;$('#home').innerHTML='';$('main').hidden=false;$('#viewport').hidden=false
  if(reindex)index();else get=lookup(packs,game,edits)
+ if(key&&!names.has(key)&&game?.index.has(key)){
+  const d=describe(key);names.set(key,{title:short(key),type:d.type,item:d.item,ns:d.ns,search:key});catalog.unshift(key)
+ }
  if(!key||!names.has(key)){
-  key=catalog.find(k=>k.endsWith('/block/oak_planks.png'))||catalog[0]||''
+  key=catalog.find(k=>k.endsWith('/block/oak_planks.png')&&['all','block'].includes(category.value))||catalog.find(k=>names.get(k)?.type===category.value)||catalog[0]||''
   reset(names.get(key)?.item)
  }
  applyFilter(false);renderPacks();renderScene()
@@ -270,10 +374,13 @@ function renderPacks(){
 }
 function applyFilter(first=true){
  syncPicker(category);syncPicker(filter)
+ const kind=pref('subcats')==='on'&&kindOf(category.value),subOn=!!kind
+ if(!kind||!subcategories[kind].some(r=>r[0]===sub)&&sub!=='other')sub='all'
  let term=query.value.trim().toLowerCase().replaceAll('ё','е').split(/\s+/),f=filter.value,c=category.value
  filtered=catalog.filter(k=>{
   const n=names.get(k)
   if(c!=='all'&&n.type!==c&&!(c==='mod'&&n.ns!=='minecraft'))return false
+  if(subOn&&sub!=='all'&&(n.sub||'other')!==sub)return false
   if(!term.every(q=>n.search.includes(q)))return false
   switch(f){
   case 'changed':if(!Object.hasOwn(edits,k))return false;break
@@ -286,12 +393,24 @@ function applyFilter(first=true){
   }
   return !resolution||dims.get(get(source(),k)?.image(k))===resolution
  })
+ groups=pref('groups')==='on'?numberedGroups(filtered):new Map()
+ if(groups.size){
+  const member=new Map();for(const [h,list] of groups)for(const k of list)member.set(k,h)
+  const seen=new Set();filtered=filtered.flatMap(k=>{const h=member.get(k);if(!h)return [k];if(seen.has(h))return [];seen.add(h);return openGroups.has(h)?groups.get(h):[h]})
+ }
+ const pills=$('#subcats');pills.hidden=!kind
+ if(kind){
+  const count={};for(const k of catalog){const n=names.get(k);if(n.type===category.value)count[n.sub||'other']=(count[n.sub||'other']||0)+1}
+  pills.innerHTML=[['all','Все'],...subcategories[kind],['other','Прочее']].filter(([v])=>v==='all'||count[v]).map(([v,l])=>'<button data-a="subcat" data-v="'+v+'" class="'+(v===sub?'on':'')+'" aria-pressed="'+(v===sub)+'">'+esc(l)+(v==='all'?'':'<small>'+count[v]+'</small>')+'</button>').join('')
+ }
  if(first){selected.clear();key=filtered[0]||'';variant=0;reset(names.get(key)?.item)}
  if(!selected.size&&key&&filtered.includes(key))selected.add(key)
  const list=$('#list');list.innerHTML='<div style="height:'+filtered.length*46+'px"></div>'
  if(!filtered.length)list.innerHTML='<div class="emptyNote">Нет совпадений</div>'
  if(first)list.scrollTop=0;else if(!list.scrollTop&&filtered.indexOf(key)>7)list.scrollTop=filtered.indexOf(key)*46-92
  renderList();header();if(first)renderScene()
+ const scope=$('#scope');scope.hidden=f!=='source'
+ if(f==='source')scope.innerHTML=icon('Package',14)+'<span class="ellipsis space">Только «'+esc(clean(source()?.name))+'» · '+filtered.length+'</span>'+btn('allres','','Показать всё','Показать весь каталог')
 }
 function thumb(k){
  let file=textureKey(k),p=get(source(),file)||packs.find(p=>p.index.has(file))
@@ -302,8 +421,9 @@ function renderList(){
  for(let row of list.querySelectorAll('.row'))row.remove()
  let html=''
  for(let i=start;i<Math.min(filtered.length,start+Math.ceil(list.clientHeight/46)+7);i++){
-  let k=filtered[i],n=names.get(k)
-  html+='<div class="row '+(selected.has(k)?'selected':'')+'" data-index="'+i+'" style="top:'+i*46+'px" title="'+esc(k)+'">'+thumb(k)+'<div class="ellipsis space"><div class="ellipsis">'+esc(name(k))+'</div><small class="ellipsis">'+esc((n.type==='block'||n.type==='item'?'':categories[n.type]+' · ')+short(k))+'</small></div>'+(favorites.has(k)?icon('Star',12):'')+(Object.hasOwn(edits,k)?'<i class="dot"></i>':'')+'</div>'
+  let k=filtered[i],n=names.get(k),g=groups.get(k),inGroup=!g&&[...groups.values()].some(l=>l.includes(k)&&openGroups.has(l[0]))
+  const open=g&&openGroups.has(k),label=g&&!open?name(k).replace(/[ _]?\d+$/,''):name(k)
+  html+='<div class="row '+(selected.has(k)?'selected':'')+(inGroup?' member':'')+'" data-index="'+i+'" style="top:'+i*46+'px" title="'+esc(g&&!open?g.join('\n'):k)+'">'+(g?'<button class="fold'+(open?' open':'')+'" data-a="group" data-k="'+esc(k)+'" aria-label="'+(open?'Свернуть':'Развернуть')+' группу" aria-expanded="'+!!open+'">'+icon('ChevronRight',13)+'</button>':'')+thumb(k)+'<div class="ellipsis space"><div class="ellipsis">'+esc(label)+(g&&!open?'<span class="count">'+g.length+'</span>':'')+'</div><small class="ellipsis">'+esc((n.type==='block'||n.type==='item'?'':categories[n.type]+' · ')+short(k))+'</small></div>'+(favorites.has(k)?icon('Star',12):'')+(Object.hasOwn(edits,k)?'<i class="dot"></i>':'')+'</div>'
  }
  list.insertAdjacentHTML('beforeend',html)
 }
@@ -323,10 +443,16 @@ async function sizeFilter(){
  }
 }
 function selectPack(i){
- current=i;resolution=0;renderPacks();if(filter.value==='source')applyFilter(false);renderList();renderScene()
+ faceHit=null
+ if(studio.special){studio.go(key,packs[i]);return}
+ const was=filter.value
+ if(pref('packOnly')==='on'&&i!==current)filter.value=i>0?'source':was==='source'?'all':was
+ current=i;resolution=0;studio.schedule();renderPacks();if(filter.value==='source'||was!==filter.value)applyFilter(false);renderList();renderScene()
 }
 function selectKey(i,e={}){
+ faceHit=null
  let k=filtered[i];if(!k)return
+ if(studio.special||e.altKey||e.button===1){studio.go(k,source());return}
  if(e.shiftKey&&filtered.includes(key)){
   let j=filtered.indexOf(key);selected=new Set(filtered.slice(Math.min(i,j),Math.max(i,j)+1))
  }else if(e.ctrlKey){
@@ -334,7 +460,7 @@ function selectKey(i,e={}){
   else selected.add(k)
  }else selected=new Set([k])
  if(names.get(k).item!==names.get(key)?.item)reset(names.get(k).item)
- key=k;variant=0;renderList();header()
+ key=k;variant=0;renderList();header();studio.capture();studio.bar();studio.schedule()
  if(mode==='gallery'){$$('.item').forEach(el=>el.classList.toggle('selected',selected.has(filtered[+el.dataset.index])));renderDetails()}
  else renderScene()
 }
@@ -364,11 +490,12 @@ function renderDetails(){
  ((!noTexture&&(related||!key.endsWith('.png')))||count?btn('fullreplace','Layers','С моделью и связями','Связанные файлы из выбранного пака','soft',!graph.size&&!count):''):btn('add','Plus','Добавить источник','','soft'))+
  btn('restore','RotateCcw','Вернуть оригинал','','',!original&&!count)+
  (url?btn('paint','Brush','Рисовать','Открыть текстуру в редакторе пикселей'):'')+
- (p.data[key]?btn('json','FileJson','Посмотреть файл'):'')
+ (isCode(key)||r.pieces[0]?.key?btn('json','FileJson','Править JSON','Редактировать JSON'):'')+btn('origin','Network','Откуда это взялось?')
  if(url)bitmap(url).then(img=>{if(img&&$('#raw')?.getAttribute('src')===url)$('#size').innerHTML=row('Разрешение',img.width+' × '+img.height)})
 }
 function renderScene(){
  let rev=++revision;clear();observer?.disconnect()
+ if(studio.draw()){renderDetails();return}
  const gal=mode==='gallery'
  $('#scene').hidden=gal;$('#gallery').hidden=!gal;$('#compare').hidden=gal;$('#bh').hidden=gal
  const scroll=$('#cards').scrollLeft;$('#gallery').innerHTML='';$('#cards').innerHTML='';$('#label').innerHTML=''
@@ -380,7 +507,7 @@ function renderScene(){
   const r=tab.getBoundingClientRect()
   if(r.left!==oldTab.left)tab.animate([{transform:'translateX('+(oldTab.left-r.left)+'px) scaleX('+(oldTab.width/r.width)+')'},{transform:'none'}],{duration:180,easing:'ease-out',pseudoElement:'::after'})
  }
- if($('#variant'))$('#variant').onchange=e=>{variant=+e.target.value;renderScene()}
+ if($('#variant'))$('#variant').onchange=e=>{variant=+e.target.value;faceHit=null;renderScene();studio.schedule()}
  tools();renderDetails()
  if(gal){
   const g=$('#gallery')
@@ -412,19 +539,26 @@ function renderScene(){
  if(active)active.scrollIntoView({block:'nearest',inline:'nearest'})
  $$('#cards .slot').forEach((el,i)=>show(el,packs[i],key,get,mode,variant))
 }
-function commit(changes,keys,label,note){
+function commit(changes,keys,label,note,extra={}){
  let patch=[]
  for(const [k,to] of Object.entries(changes)){
   let from=Object.hasOwn(edits,k)?edits[k]:''
   if(from!==to)patch.push([k,from,to])
  }
- if(!patch.length){toast('Изменений нет');return}
- let action={patch,keys,label,note};undo.push(action);redo=[];apply(action,2)
+ if(!patch.length&&!extra.base&&!extra.drafts){toast('Изменений нет');studio.bar();return}
+ let action={patch,keys,label,note,...extra};undo.push(action);redo=[];apply(action,2)
 }
 function apply(action,idx){
  if(!action)return
+ if(action.base){
+  const pos=packs.findIndex(p=>p.id===action.base[idx-1])
+  if(pos<0)throw Error('Не найдена основа для возврата')
+  ;[packs[0],packs[pos]]=[packs[pos],packs[0]];current=0
+ }
+ if(action.drafts)draft=action.drafts[idx-1]
+ contentRevision++
  for(let a of action.patch){if(a[idx]==='')delete edits[a[0]];else edits[a[0]]=a[idx]}
- refresh();auto();toast((idx===1?'Отмена — ':'')+action.label)
+ refresh(!!action.base||action.patch.some(([k,from,to])=>!names.has(k)&&edits[k]||!edits[k]&&!packs.some(p=>p.index.has(k))));auto();toast((idx===1?'Отмена — ':'')+action.label)
 }
 function undoAction(){if(undo.length){redo.push(undo.pop());apply(redo.at(-1),1)}}
 function redoAction(){if(redo.length){undo.push(redo.pop());apply(undo.at(-1),2)}}
@@ -479,21 +613,9 @@ async function replace(full=false){
  commit(changes,keys,keys.length===1?name(keys[0]):'Выбрано ресурсов — '+keys.length,clean(p.name)+' · Файлов '+files.size)
 }
 async function loadGenerated(pairs){
- await Promise.all(pairs.filter(([k,v])=>k.endsWith('.json')&&String(v).startsWith('paint:')&&!generated.has(v.slice(6))).map(async([,v])=>{
+ await Promise.all(pairs.filter(([k,v])=>isCode(k)&&String(v).startsWith('paint:')&&!generated.has(v.slice(6))).map(async([,v])=>{
   try{generated.set(v.slice(6),await (await fetch('/paint/'+v.slice(6)+'.json')).json())}catch{}
  }))
-}
-async function paint(){
- const p=source(),file=resolve(p,key,get,variant).primary,src=get(p,file),url=src?.image(file)
- const img=url&&await bitmap(url)
- if(!img){toast('У этого ресурса нет текстуры для рисования');return}
- if(img.width*img.height>1048576){toast('Текстура слишком большая для редактора');return}
- let editor
- if(!await modal('Рисование · '+name(key),'<div class="paint"></div>','Сохранить в пак','Отмена',()=>{editor=mountPaint(dlg.querySelector('.paint'),img,{icon,esc})})||!editor.dirty)return
- const id=await wait('Сохраняю рисунок…',async()=>rpc('paint',{png:await editor.png()}))
- const changes={[file]:'paint:'+id}
- if(src!==main()&&byID(src.id)&&src.index.has(file+'.mcmeta'))changes[file+'.mcmeta']=src.id
- commit(changes,[key],'Рисование',name(key)+' · '+clean(p.name))
 }
 function restore(){
  let keys=selectedKeys(),changes={}
@@ -517,6 +639,8 @@ function exportMetadata(d){
 }
 async function exportPack(){
  if(!main())return
+ if(studio.dirty&&!await confirmBox('Есть черновики','Неприменённые правки останутся во вкладках и не попадут в экспорт.','Продолжить'))return
+ if(!await studio.tools.preflight())return
  const previous=draft
  draft={...draft}
  const mixed=packs.some(p=>p.format!==main().format)
@@ -537,17 +661,20 @@ async function exportPack(){
 }
 
 function packMenu(el,i){
- menu(el,[['primary','Star','Сделать основным','',i===0],['revealpack','FolderOpen','Показать в проводнике'],null,['remove','Trash2',i===0?'Основной пак нельзя удалить':'Удалить из проекта','',i===0,'danger']],{i})
+ menu(el,[['primary','Star','Сделать основным','',i===0],['rebase','RefreshCw','Обновить основу…','',i===0],['revealpack','FolderOpen','Показать в проводнике'],null,['remove','Trash2',i===0?'Основной пак нельзя удалить':'Удалить из проекта','',i===0,'danger']],{i})
 }
 function context(e){
  if(!key)return
  let off=!current,card=e.target?.closest?.('[data-card]'),ci=card?+card.dataset.card:0
- menu(e,[['replace','ArrowLeftRight','Перенести текстуру','Enter',off],['fullreplace','Layers','С моделью и связями','',off],['restore','RotateCcw','Вернуть оригинал'],['paint','Brush','Рисовать'],null,['mode-3d','Box','Открыть в 3D'],['mode-2d','Image','Посмотреть PNG'],['fav','Star',favorites.has(key)?'Убрать из избранного':'В избранное'],null,['copy','Copy','Скопировать путь'],['reveal','FolderOpen','Показать в проводнике'],...(ci>0?[null,['remove','Trash2','Убрать пак из сравнения','Del',false,'danger']]:[])],{i:ci})
+ menu(e,[['openview','Plus','В новой вкладке','Alt+клик'],['origin','Network','Откуда это взялось?'],['json','FileJson','Редактировать JSON'],['split','Columns2','Разделить просмотр'],null,['replace','ArrowLeftRight','Перенести текстуру','Enter',off],['fullreplace','Layers','С моделью и связями','',off],['restore','RotateCcw','Вернуть оригинал'],['paint','Brush','Рисовать'],null,['mode-3d','Box','Открыть в 3D'],['mode-2d','Image','Посмотреть PNG'],['fav','Star',favorites.has(key)?'Убрать из избранного':'В избранное'],null,['copy','Copy','Скопировать путь'],['reveal','FolderOpen','Показать в проводнике'],...(ci>0?[null,['remove','Trash2','Убрать пак из сравнения','Del',false,'danger']]:[])],{i:ci})
 }
-const addActions=[['online','Globe','Найти на Modrinth'],['curse','CloudDownload','Скачать с CurseForge'],['downloads','Download','Мои загрузки'],null,['zip','FileArchive','Добавить ZIP','Ctrl+O'],['folder','FolderPlus','Добавить папку'],['local','Package','Из .minecraft']]
+const addActions=[['online','modrinth','Найти на Modrinth'],['curse','curseforge','Скачать с CurseForge'],['downloads','Download','Мои загрузки'],null,['zip','FileArchive','Добавить ZIP','Ctrl+O'],['folder','FolderPlus','Добавить папку'],['local','Package','Из .minecraft']]
 async function act(a,b){
  let off=!packs.length
- if(a.startsWith('mode-')){mode=a.slice(5);renderScene();return}
+ if(a==='rebase'&&b?.closest('#menu')&&menuContext.i>0){studio.open('rebase',{target:packs[menuContext.i].id});return}
+ if(studio.action(a,b))return
+ if(!off&&studio.atHome&&['local','folder','zip','online','curse','downloads','import','export','save','undo','redo','left','right'].includes(a))studio.resume()
+ if(a.startsWith('mode-')){if(studio.special)studio.open('view');mode=a.slice(5);renderScene();studio.schedule();return}
  switch(a){
  case 'cancel':dlg.close();break
  case 'ok':if(editor)draft=editor.read();dlg.close('yes');break
@@ -562,20 +689,34 @@ async function act(a,b){
   localOptions($('#localq').value)
   break
  }
- case 'file':menu(b,[...addActions,null,['new','FilePlus','Новый проект','',off],['load','FolderOpen','Открыть проект'],['save','Save','Сохранить проект','Ctrl+S',off],['export','Download','Экспорт','Ctrl+E',off],null,['help','Info','Справка']]);break
+ case 'file':menu(b,[...addActions,null,['home','House','Главная'],['template','FilePlus','Новый из шаблона'],['new','FilePlus','Новый проект','',off],['load','FolderOpen','Открыть проект'],['save','Save','Сохранить проект','Ctrl+S',off],['export','Download','Экспорт','Ctrl+E',off],null,['recipeSave','Save','Сохранить рецепт','',off],['recipeRead','FolderOpen','Применить рецепт','',off],null,['help','Info','Справка']]);break
  case 'add':menu(b,addActions);break
  case 'edit':menu(b,[['undo','Undo2','Отменить','Ctrl+Z',!undo.length],['redo','Redo2','Повторить','Ctrl+Y',!redo.length],null,['replace','ArrowLeftRight','Перенести текстуру','Enter',!current],['fullreplace','Layers','С моделью и связями','',!current],['restore','RotateCcw','Вернуть оригинал','',off]]);break
- case 'view':menu(b,[['left','PanelLeft','Каталог'],['right','PanelRight','Свойства'],['grid','Grid3X3','Сетка'],['reset','Focus','Сбросить камеру','F'],['full','Expand','Полный экран','F11'],null,['settings','Palette','Тема и шрифт…'],['credits','BookOpen','Лицензии']]);break
+ case 'view':menu(b,[['home','House','Главная'],['commands','Search','Все команды','Ctrl+Shift+P'],['changes','History','Журнал изменений'],null,['left','PanelLeft','Каталог'],['right','PanelRight','Свойства'],['grid','Grid3X3','Сетка'],['reset','Focus','Сбросить камеру','F'],['full','Expand','Полный экран','F11'],null,['settings','Palette','Тема и шрифт…'],['credits','BookOpen','Лицензии']]);break
  case 'zip':case 'folder':case 'import':await wait('Читаю ресурсы…',()=>importPacks(a==='import'?'local':a));break
  case 'local':
-  if(!packs.length){$('#localq').value='';localOptions();$('#localq').focus();return}
+  if(!packs.length){$('.welcome').hidden=true;$('.nav .on')?.classList.remove('on');$('.nav [data-a=local]').classList.add('on');$('#localq').value='';localOptions();$('#localq').focus();return}
   if(await modal('Ресурс-паки Minecraft',library(),'Добавить','Отмена',initLibrary))await wait('Читаю ресурсы…',()=>importPacks('local'))
   dlg.innerHTML='';break
- case 'new':
-  if(!await confirmBox('Закрыть проект?','Новый проект займёт место автосохранения. Сначала сохраните нужные изменения через Ctrl+S.','Закрыть'))return
-  for(let p of packs)rpc('release',{id:p.id})
-  draft={};packs=[];key='';current=0;edits={};undo=[];redo=[];favorites.clear();selected.clear();resolution=0;query.value='';filter.value=category.value='all';refresh();break
- case 'load':case 'resume':await wait('Открываю проект…',()=>loadProject(a));break
+ case 'changes':await modal('Журнал изменений',changelog(esc,info,icon),null);break
+ case 'new':case 'template':{
+  let kind='all'
+  if(a==='template'){
+   if(!await modal('Новый ресурс-пак','<p>Пустая основа с форматом выбранного клиента. Его ресурсы доступны для просмотра. В экспорт попадут только ваши правки.</p><select id="starter">'+options({all:'Все ресурсы',block:'Блоки',item:'Предметы',model:'Модели JSON'},'all')+'</select><p>'+(game?'Java '+esc(game.name):info.versions.length?'Будет выбран установленный клиент Java.':'Клиент не найден. Добавьте исходники из ZIP или папки.')+'</p>','Создать'))return
+   kind=$('#starter').value
+  }
+  if(!off&&!await confirmBox('Закрыть проект?','Новый проект займёт место автосохранения. Сначала сохраните нужные изменения через Ctrl+S.','Закрыть'))return
+  for(let p of packs)release(p.id)
+  studio.reset();mode='3d';variant=0;templateCategory='';draft={};packs=[];key='';current=0;edits={};undo=[];redo=[];favorites.clear();selected.clear();resolution=0;query.value='';filter.value=category.value='all';refresh()
+  if(a==='template')await wait('Создаю проект…',async()=>{
+   if(!game&&info.versions.length)await setGame(info.versions[0])
+   await importPacks('template',kind)
+  })
+  break
+ }
+ case 'load':case 'resume':case 'recent':
+  if(!off&&!await confirmBox('Открыть другой проект?','Автосохранение будет заменено. Сохраните текущий проект через Ctrl+S, чтобы вернуться к нему.','Открыть'))return
+  await wait('Открываю проект…',()=>loadProject(a,a==='recent'?info.recent[+b.dataset.n]:undefined));break
  case 'save':if(!off&&await rpc('save',{project:project()}))toast('Проект сохранён');break
  case 'export':await exportPack();break
  case 'icon':{
@@ -586,11 +727,23 @@ async function act(a,b){
  case 'replace':await replace();break
  case 'fullreplace':await replace(true);break
  case 'restore':restore();break
- case 'paint':await paint();break
  case 'quick':{
   selectPack(+b.closest('[data-card]').dataset.card);await replace(!key.endsWith('.png'));break
  }
  case 'packmenu':packMenu(b,+b.closest('[data-pack]').dataset.pack);break
+ case 'subcat':sub=b.dataset.v;applyFilter();studio.schedule();break
+ case 'group':{const h=b.dataset.k;if(openGroups.has(h))openGroups.delete(h);else openGroups.add(h);applyFilter(false);break}
+ case 'allres':filter.value='all';applyFilter(false);studio.schedule();break
+ case 'newtab':{
+  const pref=localStorage.getItem('newTab')||'ask'
+  if(pref==='copy'&&!off)return act('duplicate')
+  if(pref==='project')return act('newproject')
+  menu(b,[['duplicate','Copy','Копия этой вкладки','Ctrl+T',off],null,['newproject','FilePlus','Новый проект'],['openproject','FolderOpen','Открыть проект…']]);break
+ }
+ case 'newproject':addProject();break
+ case 'openproject':addProject();await act('load');break
+ case 'switchproject':switchProject(+b.dataset.n);break
+ case 'closeproject':await closeProject(+b.dataset.n);break
  case 'primary':{
   let i=menuContext.i
   if(undo.length&&!await confirmBox('Сменить основной пак?','При смене основы история и замены будут сброшены.','Сменить'))return
@@ -599,15 +752,14 @@ async function act(a,b){
  case 'remove':{
   let i=menuContext.i;if(!(i>0)||!packs[i])break
   let id=packs[i].id
-  if([...undo,...redo].some(step=>step.patch.some(x=>x.includes(id)))){toast('Из этого пака уже перенесены файлы. Отмените эти замены (Ctrl+Z), затем удалите пак');return}
-  const gone=clean(packs[i].name);packs.splice(i,1);current=0;refresh(true);auto();rpc('release',{id});toast('Пак «'+gone+'» убран из проекта');break
+  if(studio.hasPack(id)||[...undo,...redo].some(step=>step.base?.includes(id)||step.patch.some(x=>x.includes(id)))){toast('Этот пак используется в истории или открытых черновиках.');return}
+  const gone=clean(packs[i].name);packs.splice(i,1);current=0;refresh(true);auto();release(id);toast('Пак «'+gone+'» убран из проекта');break
  }
  case 'revealpack':rpc('reveal',{id:packs[menuContext.i].id});break
  case 'reveal':rpc('reveal',{id:(get(source(),key,false)||source()).id,key});break
  case 'fav':if(key){if(favorites.has(key))favorites.delete(key);else favorites.add(key);refresh();auto()}break
  case 'copy':await rpc('copy',{text:key});toast('Путь скопирован');break
  case 'history':await modal('История проекта','<pre>'+esc(undo.map(x=>x.label+' — '+x.note+'\n'+x.patch.map(s=>s[0]).join('\n')).join('\n\n')||'Пока без изменений')+'</pre>','Закрыть','');break
- case 'json':await modal(short(key),'<pre>'+esc(source().data[key])+'</pre>','Закрыть','');break
  case 'filter':await sizeFilter();break
  case 'grid':$('#grid').hidden=!$('#grid').hidden;tools();break
  case 'reset':reset(names.get(key)?.item);break
@@ -618,27 +770,53 @@ async function act(a,b){
  }
  case 'left':case 'right':{
   let el=$('#'+a);el.hidden=!el.hidden
-  $('main').style.gridTemplateColumns=($('#left').hidden?'0 0':'var(--left) 3px')+' minmax(0,1fr) '+($('#right').hidden?'0 0':'3px var(--right)')
-  invalidate();renderList();break
+  columns();break
  }
  case 'full':rpc('full');break
  case 'credits':await modal('Компоненты','<pre>'+esc(await rpc('credits'))+'</pre>','Закрыть','');break
- case 'settings':await modal('Настройки','<div class="settings">'+settingsSheet()+'</div>','Готово','',()=>skinPreviews(dlg));break
+ case 'settings':
+  await modal('Настройки','<div class="settings">'+settingsSheet()+'</div>',null,'',()=>skinPreviews(dlg))
+  if(dlg.returnValue==='changes')act('changes')
+  break
+ case 'versionLog':dlg.close('changes');break
  case 'theme':case 'font':case 'skin':{
-  localStorage.setItem(a,b.dataset.v);applyLook();if(look('font')!=='sans')loadMcFont()
-  const redraw=()=>{const sheet=dlg.querySelector('.settings');if(sheet){sheet.innerHTML=settingsSheet();skinPreviews(sheet)}}
+  localStorage.setItem(a,b.dataset.v);applyLook()
+  if(a==='font'){categoryLabel();adaptSearch()}
+  if(look('font')!=='sans')loadMcFont()
+  const redraw=()=>{
+   const sheet=dlg.querySelector('.settings')
+   if(!sheet||!dlg.open)return
+   const top=sheet.scrollTop
+   sheet.innerHTML=settingsSheet();skinPreviews(sheet)
+   sheet.scrollTop=top
+   sheet.querySelector('[data-a='+a+'][aria-pressed=true]')?.focus({preventScroll:true})
+  }
   redraw();if(a==='font'&&mcFont)mcFont.then(redraw)
   if(a==='skin'&&mode==='hand'&&packs.length)renderScene()
+  break
+ }
+ case 'pref':case 'prefReset':{
+  if(a==='prefReset'){if(!await confirmBox('Сбросить настройки?','Тема, шрифт, иконки и остальные настройки вернутся к значениям по умолчанию.','Сбросить'))return;for(const k of [...Object.keys(prefs),'theme','font','skin'])localStorage.removeItem(k)}
+  else localStorage.setItem(b.dataset.k,b.dataset.v)
+  applyLook()
+  const k=a==='pref'?b.dataset.k:''
+  if(!k||['icons','packOnly','groups','subcats'].includes(k))rerender()
+  if(!k||k==='spin'){view.spin=pref('spin')==='on';tools()}
+  if(!k||k==='grid3d')$('#grid').hidden=pref('grid3d')==='off'
+  invalidate()
+  if(!k)return act('settings')
+  const sheet=dlg.querySelector('.settings');if(sheet){const top=sheet.scrollTop;sheet.innerHTML=settingsSheet();skinPreviews(sheet);sheet.scrollTop=top}
   break
  }
  case 'updCheck':checkUpdate(true);break
  case 'updInstall':$('#update').hidden=false;dlg.close();installUpdate();break
  case 'updLater':if(upd.state!=='loading'&&upd.state!=='restart'){$('#update').hidden=true;if(upd.version)localStorage.setItem('skipUpdate',upd.version)}break
- case 'help':await modal('Packsmith · Java Edition','<p>Создайте проект из ZIP или папок. Через «Загрузить» доступны Modrinth, CurseForge и ранее скачанные архивы. Добавьте основной пак, а затем источники. Выберите ресурс слева и вариант внизу. ПКМ открывает действия. Для нескольких файлов используйте Ctrl или Shift.</p><p>Раздел «Состояния блоков» показывает формы из локального клиента с текстурами паков. Для переноса всех связанных ресурсов используйте «С моделью и связями».</p><p>Проект хранит пути к исходникам. Не перемещайте их до экспорта. Ctrl+S сохраняет проект, Ctrl+E собирает готовый пак. Автосохранение доступно на стартовом экране.</p><p>Вид в игре может отличаться. Динамические модели, правила модов, шейдеры и смена формата версии не эмулируются.</p>','Закрыть','');break
+ case 'help':await modal('Packsmith · Java Edition','<p>Создайте проект из ZIP или папок. Через «Загрузить» доступны Modrinth, CurseForge и ранее скачанные архивы. Добавьте основной пак, а затем источники. Выберите ресурс слева и вариант внизу. ПКМ открывает действия. Для нескольких файлов используйте Ctrl или Shift.</p><p>Раздел «Состояния блоков» показывает формы из локального клиента с текстурами паков. Для переноса всех связанных ресурсов используйте «С моделью и связями».</p><p>Ctrl+T дублирует вид, Alt+клик открывает ресурс во вкладке, Ctrl+W её закрывает. В JSON и рисовании Ctrl+Enter применяет правки к сборке. Все команды доступны через Ctrl+Shift+P.</p><p>Проект хранит пути к исходникам. Не перемещайте их до экспорта. Ctrl+S сохраняет проект, Ctrl+E собирает готовый пак. Автосохранение доступно на стартовом экране.</p><p>Вид в игре может отличаться. Динамические модели, правила модов, шейдеры и смена формата версии не эмулируются.</p>','Закрыть','');break
  }
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');$('#menu').hidden=true
+ if(!b?.closest('#menu'))faceHit=null
  if(b){act(b.dataset.a,b);return}
  let row=e.target.closest('[data-index]'),pack=e.target.closest('[data-pack]'),card=e.target.closest('[data-card]'),local=e.target.closest('[data-local]')
  if(local){
@@ -657,13 +835,14 @@ document.addEventListener('contextmenu',e=>{
  if(pack){packMenu(e,+pack.dataset.pack);return}
  if(card)selectPack(+card.dataset.card)
  if(row&&!selected.has(filtered[+row.dataset.index]))selectKey(+row.dataset.index)
+ faceHit=e.target.closest('#big')?pickFace($('#big'),e.clientX,e.clientY):null
  if(row||card||e.target.closest('#big,#details'))context(e)
 })
 let drag=null,dragged=false
 document.addEventListener('pointerdown',e=>{
  dragged=false
  if(e.button===2)return
- const h=e.target.closest('.handle'),slot=e.target.closest('#scene .slot,#cards .slot');if(!h&&!slot)return
+ const h=e.target.closest('.handle'),slot=e.target.closest('#scene .slot,#cards .slot,#bench .slot');if(!h&&!slot)return
  drag={x:e.clientX,y:e.clientY,h:h?.id,pan:e.button===1||e.shiftKey}
  ;(h||slot).setPointerCapture(e.pointerId)
 })
@@ -679,24 +858,35 @@ document.addEventListener('pointermove',e=>{
  else{view.y+=dx*.011;view.x+=dy*.011}
  invalidate()
 })
-document.addEventListener('pointerup',()=>drag=null)
+document.addEventListener('pointerup',()=>{if(drag)studio.schedule();drag=null})
 document.addEventListener('pointercancel',()=>drag=null)
 document.addEventListener('wheel',e=>{
- if(!e.target.closest('#scene .slot,#cards .slot'))return
+ if(!e.target.closest('#scene .slot,#cards .slot,#bench .slot'))return
  if(e.shiftKey)return
- e.preventDefault();view.zoom=Math.max(.2,Math.min(14,view.zoom*Math.exp(-e.deltaY*.001)));invalidate()
+ studio.schedule();e.preventDefault();view.zoom=Math.max(.2,Math.min(14,view.zoom*Math.exp(-e.deltaY*.001)));invalidate()
 },{passive:false})
 document.addEventListener('keydown',e=>{
+ if(e.ctrlKey&&['Enter','KeyS','KeyE','KeyP'].includes(e.code)&&e.target.closest('.cm-editor')&&!dlg.open&&!busy){
+  const cmd=e.code==='KeyP'?(e.shiftKey?'commands':''):{Enter:'applydoc',KeyS:'save',KeyE:'export'}[e.code]
+  if(cmd){e.preventDefault();e.stopPropagation();act(cmd)}
+ }
+},true)
+document.addEventListener('keydown',e=>{
  if(dlg.open||$('#online').open||busy)return
+ const shortcut=e.ctrlKey?(e.shiftKey&&e.code==='KeyP'?'commands':{KeyT:'duplicate',KeyW:'closetab',Tab:'nexttab',Enter:'applydoc'}[e.code]):''
+ if(shortcut&&(shortcut==='commands'||packs.length)){e.preventDefault();act(shortcut);return}
+ if(e.target.closest('.cm-editor')&&!(e.ctrlKey&&['KeyS','KeyE','KeyO'].includes(e.code)))return
  if(e.key==='Enter'&&e.target.closest('button'))return
  if(e.key==='Escape'){$('#menu').hidden=true;return}
  if(e.key==='F11'){e.preventDefault();act('full');return}
  if(e.target.matches('input,textarea')&&!['KeyE','KeyS','KeyO','KeyF'].some(code=>e.ctrlKey&&code===e.code))return
  if(e.target.matches('select')&&!e.ctrlKey)return
+ if(studio.atHome&&!e.ctrlKey)return
+ if(studio.special&&!e.ctrlKey&&e.key==='Enter')return
  if(e.key==='Delete'&&!e.ctrlKey&&current>0){menuContext={i:current};act('remove');return}
  const action=e.ctrlKey?{KeyS:'save',KeyO:'zip',KeyZ:'undo',KeyY:'redo',KeyE:'export'}[e.code]:{KeyF:'reset',Enter:'replace'}[e.code]
  if(action){e.preventDefault();act(action)}
- if(e.ctrlKey&&e.code==='KeyF'){e.preventDefault();let field=packs.length?query:$('#localq');field.focus();field.select()}
+ if(e.ctrlKey&&e.code==='KeyF'){e.preventDefault();let field=packs.length&&!studio.atHome?query:$('#localq');field?.focus();field?.select()}
  if(['ArrowDown','ArrowUp'].includes(e.key)&&filtered.length&&packs.length){
   e.preventDefault();let i=Math.max(0,Math.min(filtered.length-1,filtered.indexOf(key)+(e.key==='ArrowDown'?1:-1)))
   selectKey(i,e);$('#list').scrollTop=i*46-100
@@ -707,24 +897,33 @@ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').hidden=
 document.addEventListener('drop',e=>{
  e.preventDefault();$('#drop').hidden=true;if(busy||dlg.open||$('#online').open)return
  const files=Array.from(e.dataTransfer.files)
+ if(!files.length)return
+ if(studio.atHome)studio.resume()
  wait('Добавляю паки…',()=>importPacks('drop',files))
 })
 let debounce
-query.oninput=()=>{clearTimeout(debounce);debounce=setTimeout(()=>applyFilter(),140)}
+function searchCatalog(){if(studio.special)studio.open('view');applyFilter();studio.schedule()}
+query.oninput=()=>{clearTimeout(debounce);debounce=setTimeout(searchCatalog,140)}
 category.innerHTML=options(categories,'all');filter.innerHTML=options(filters,'all')
-category.onchange=filter.onchange=()=>applyFilter()
+category.onchange=filter.onchange=searchCatalog
 $('#list').onscroll=renderList
+document.addEventListener('auxclick',e=>{const el=e.target.closest('[data-index]');if(el&&e.button===1)selectKey(+el.dataset.index,e)})
+document.addEventListener('pointerdown',e=>{if(e.button===1&&e.target.closest('[data-tab],[data-index]'))e.preventDefault()})
 new ResizeObserver(()=>{invalidate();renderList()}).observe($('#list'))
+function adaptSearch(){
+ const input=$('#home #localq')
+ if(input)input.placeholder=innerWidth<1100&&look('font')==='all'?'Поиск':'Поиск по пакам'
+}
+addEventListener('resize',adaptSearch)
 $('#searchbar').insertAdjacentHTML('afterbegin',icon('Search',15))
 for(let [id,ic,title] of [['add','Plus','Добавить пак'],['filter','SlidersHorizontal','Ширина текстуры'],['history','History','Вся история']]){
  let b=$('[data-a='+id+']');b.innerHTML=icon(ic);b.title=title
 }
 async function boot(){
- $('#getPacks').innerHTML=icon('CloudDownload',16)+'<span>Загрузить</span>'
- $('#prefs').innerHTML=icon('Settings',16)
+ chromeIcons();view.spin=pref('spin')==='on';$('#grid').hidden=pref('grid3d')==='off'
  info=await rpc('init');home();loadCovers()
- if(look('font')!=='sans')loadMcFont()
- if(info.updated)toast('Packsmith обновлён до версии '+info.app)
+ if(look('font')!=='sans')loadMcFont().then(()=>{if(dlg.open&&dlg.querySelector('.fontSample'))dlg.querySelector('.fontSample').textContent=fontNote(look('font'))})
+ if(info.updated)act('changes')
  setTimeout(()=>checkUpdate(false),4000)
  rpc('remoteVersions').then(r=>{info.remote=r;if($('#versions'))header()}).catch(()=>{})
 }
@@ -764,7 +963,7 @@ function paintUpdate(){
   '<div class="updActions"><span>'+(upd.size?(upd.size/1048576).toFixed(0)+' МБ, ':'')+'проверка SHA-256</span><button data-a="updLater" class="soft">Позже</button><button data-a="updInstall" class="primary">Обновить</button></div>')
 }
 function updateRow(){
- return '<div class="updateRow"><span>Packsmith '+esc(info?.app||'')+'<small>'+updateStatus()+'</small></span>'+(upd.state==='ready'?'<button data-a="updInstall" class="primary">Обновить</button>':'<button data-a="updCheck" class="soft"'+(upd.state==='checking'||upd.state==='loading'?' disabled':'')+'>'+icon('RefreshCw',14)+'Проверить</button>')+'</div>'
+ return '<div class="updateRow"><span>Packsmith <b class="releaseVersion">'+esc(info?.app||'')+'</b><small class="'+(upd.state==='none'?'upToDate':'')+'">'+updateStatus()+'</small></span>'+btn('versionLog','History','Журнал изменений')+(upd.state==='ready'?'<button data-a="updInstall" class="primary">Обновить</button>':'<button data-a="updCheck" class="soft"'+(upd.state==='checking'||upd.state==='loading'?' disabled':'')+'>'+icon('RefreshCw',14)+'Проверить</button>')+'</div>'
 }
 boot()
 

@@ -11,6 +11,7 @@ using J=System.Text.Json.JsonElement;
 namespace Packsmith;
 partial class Window:Form{
  [STAThread] static void Main(string[] args){
+  if(Recipe.Run(args))return;
   AfterUpdate(args);
   ApplicationConfiguration.Initialize();
   Application.Run(new Window());
@@ -130,6 +131,17 @@ partial class Window:Form{
  async Task<object> Command(J q,CoreWebView2WebMessageReceivedEventArgs ev){
   string op=Str(q,"op"),rp=Path.Combine(mc,"resourcepacks");
   switch(op){
+  case "recipeSave":case "recipeRead":case "recipeApply":return await RecipeCommand(q);
+  case "dimensions":return await Dimensions(q);
+  case "template":{
+   var dest=Path.Combine(home,"Templates",Guid.NewGuid().ToString("N"),"Новый пак");
+   var fmt=Math.Clamp(q.GetProperty("format").GetInt32(),1,99999);
+   Directory.CreateDirectory(dest);
+   object meta=fmt>=65?new{min_format=fmt,max_format=fmt,description=""}:new{pack_format=fmt,description=""};
+   Atomic(Path.Combine(dest,"pack.mcmeta"),JsonSerializer.Serialize(new{pack=meta}));
+   return await Import([dest]);
+  }
+  case "recents":return Recent();
   case "onlineGames":return (await Api("tag/game_version")).EnumerateArray().Where(o=>Str(o,"version_type")=="release").Select(o=>Str(o,"version")).Take(110).ToArray();
   case "onlineSearch":return await Search(q);
   case "onlineFiles":return await Releases(q);
@@ -215,18 +227,21 @@ partial class Window:Form{
     if(d.ShowDialog(this)!=DialogResult.OK)return null;dest=d.FileName;
     if(!dest.EndsWith(".packsmith",StringComparison.OrdinalIgnoreCase))throw new IOException("Нужно расширение .packsmith");
    }
-   Atomic(dest,q.GetProperty("project").GetRawText());return dest;
+   Atomic(dest,q.GetProperty("project").GetRawText());if(op=="save")Remember(dest);return dest;
   }
-  case "load":case "resume":{
+  case "load":case "resume":case "recent":{
    string src=Auto;
    if(op=="load"){
     using var d=new OpenFileDialog{Filter="Packsmith|*.packsmith"};
     if(d.ShowDialog(this)!=DialogResult.OK)return null;src=d.FileName;
    }
+   if(op=="recent")src=Recent().First(p=>p==Str(q,"path"));
    var state=JsonDocument.Parse(File.ReadAllText(src)).RootElement;
    var paths=state.GetProperty("paths").Deserialize<string[]>();
    if(paths.Any(p=>!Regex.IsMatch(p,@"^[a-zA-Z]:[\\/]")))throw new IOException("Проект должен ссылаться на локальные паки.");
-   return new{state,payload=await Import(paths)};
+   var payload=await Import(paths);
+   if(op!="resume")Remember(src);
+   return new{state,payload};
   }
   case "icon":{
    using var d=new OpenFileDialog{Filter="PNG|*.png"};
@@ -266,18 +281,11 @@ partial class Window:Form{
    if(json!=null){
     if(json.Length>1048576)throw new IOException("Модель слишком большая.");
     using(JsonDocument.Parse(json)){}
-    var bytes=System.Text.Encoding.UTF8.GetBytes(json);
-    var jid=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..32].ToLowerInvariant();
-    var jdir=Path.Combine(home,"paint");Directory.CreateDirectory(jdir);
-    var jfile=Path.Combine(jdir,jid+".json");if(!File.Exists(jfile))await File.WriteAllBytesAsync(jfile,bytes);
-    return jid;
+    return await Task.Run(()=>Recipe.Store(Path.Combine(home,"paint"),System.Text.Encoding.UTF8.GetBytes(json),".json"));
    }
    var png=Convert.FromBase64String(Str(q,"png")??"");
    if(png.Length<8||png.Length>16777216||png[0]!=0x89||png[1]!=(byte)'P')throw new IOException("Не удалось сохранить рисунок.");
-   var id=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png))[..32].ToLowerInvariant();
-   var dir=Path.Combine(home,"paint");Directory.CreateDirectory(dir);
-   var file=Path.Combine(dir,id+".png");if(!File.Exists(file))await File.WriteAllBytesAsync(file,png);
-   return id;
+   return await Task.Run(()=>Recipe.Store(Path.Combine(home,"paint"),png,".png"));
   }
   case "mcfont":{
    // the bitmap font sheets of the newest installed client; the page builds the font from them

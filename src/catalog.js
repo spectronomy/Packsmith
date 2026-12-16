@@ -34,7 +34,7 @@ export function createCatalog({rpc,esc,icon,options,channel}){
  }
  function curse(){
   setTab('curse')
-  body('<div class="cfIntro">'+icon('Globe',30)+'<h3>Ресурс-паки CurseForge</h3><p>Официальная страница откроется в отдельном окне Packsmith. Выберите пак, откройте нужную версию и нажмите Download.</p><p>После проверки ZIP появится в загрузках и откроется в редакторе.</p>'+action('browse','ArrowRight','Открыть CurseForge','primary')+'</div>')
+  body('<div class="cfIntro">'+icon('curseforge',30)+'<h3>Ресурс-паки CurseForge</h3><p>Официальная страница откроется в отдельном окне Packsmith. Выберите пак, откройте нужную версию и нажмите Download.</p><p>После проверки ZIP появится в загрузках и откроется в редакторе.</p>'+action('browse','ArrowRight','Открыть CurseForge','primary')+'</div>')
   foot('<span>Поддерживаются ZIP для Java до 512 МБ</span>')
  }
  async function icons(rows,gen){
@@ -128,7 +128,7 @@ export function createCatalog({rpc,esc,icon,options,channel}){
   let versions=[...new Set([...(game?[game.name]:[]),...(localGames||[]),...info.versions])]
   const versionsOptions=vs=>({'':'Все версии',...Object.fromEntries(vs.map(v=>[v,'Java '+v]))})
   const initial=prefs.game??game?.name??''
-  win.innerHTML='<div class="marketTop"><h2>Загрузить пак</h2><nav>'+action('mod','Boxes','Modrinth')+action('curse','Globe','CurseForge')+action('saved','History','Загрузки')+'</nav><span class="space"></span>'+action('close','X','Закрыть','icon')+'</div><div class="marketFind"><label class="find">'+icon('Search')+'<input id="term" placeholder="Поиск на Modrinth" maxlength="160" value="'+esc(prefs.query)+'"></label>'+
+  win.innerHTML='<div class="marketTop"><h2>Загрузить пак</h2><nav>'+action('mod','modrinth','Modrinth')+action('curse','curseforge','CurseForge')+action('saved','History','Загрузки')+'</nav><span class="space"></span>'+action('close','X','Закрыть','icon')+'</div><div class="marketFind"><label class="find">'+icon('Search')+'<input id="term" placeholder="Поиск на Modrinth" maxlength="160" value="'+esc(prefs.query)+'"></label>'+
    select('gameFilter','Версия игры',versionsOptions(versions),initial)+select('tags','Направление',{'':'Все стили','vanilla-like':'В стиле игры',realistic:'Реализм',gui:'Интерфейс',models:'Модели',entities:'Мобы',audio:'Звуки',environment:'Окружение',tweaks:'Детали','16x':'16×','32x':'32×','64x':'64×','128x':'128×'},prefs.tag)+select('sorting','Сортировка',{relevance:'По совпадению',downloads:'Популярные',updated:'Обновлённые',newest:'Новые'},prefs.sort)+action('find','Search','Найти','primary')+'</div><div class="marketBody"></div><div class="marketFoot"></div>'
   win.showModal()
   const input=q('#term')

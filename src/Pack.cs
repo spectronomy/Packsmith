@@ -101,19 +101,20 @@ sealed class Pack : IDisposable {
    }catch{}
   }catch{Dispose();throw;}
  }
+ public string Fingerprint=>Hash(string.Join("\n",ordered.OrderBy(e=>e.key,StringComparer.Ordinal).Select(e=>e.key+"|"+e.length+"|"+crc[e.index])));
  public object Info()=>new{id,path,name,format,revision,vanilla,keys=ordered.Select(e=>e.key),sizes=ordered.Select(e=>e.length),crc,data};
 }
 
 static class Writer{
- public static void Export(string dest,Pack main,Dictionary<string,Pack> packs,Dictionary<string,string> changes,string paintDir,bool folder,string meta,string icon,bool backup){
+ public static void Export(string dest,Pack main,Dictionary<string,Pack> packs,Dictionary<string,string> changes,string paintDir,bool folder,string meta,string icon,bool backup,bool overwrite=true){
   var sources=main.files.Keys.ToDictionary(k=>k,k=>main);
   var painted=new Dictionary<string,string>();
   foreach(var (k,id) in changes){
    if(id==null)sources.Remove(k);
    else if(id.StartsWith("paint:")){
-    var file=Path.Combine(paintDir,id[6..]+(k.EndsWith(".json",StringComparison.OrdinalIgnoreCase)?".json":".png"));
+    var file=Path.Combine(paintDir,id[6..]+(Recipe.Extension(k)));
     if(!Regex.IsMatch(id[6..],"^[a-f0-9]{32}$")||!File.Exists(file))throw new InvalidDataException("Не найден рисунок для "+k);
-    if(!Pack.Safe(k))throw new InvalidDataException("Недопустимый путь: "+k);
+    if(!Pack.Safe(k)||!k.StartsWith("assets/"))throw new InvalidDataException("Недопустимый путь: "+k);
     sources[k]=null;painted[k]=file;
    }
    else{
@@ -149,7 +150,7 @@ static class Writer{
      }
     }
     if(backup)File.Replace(tmp,dest,dest+"."+DateTime.Now.ToString("yyyyMMdd-HHmmssfff")+".bak");
-    else File.Move(tmp,dest,true);
+    else File.Move(tmp,dest,overwrite);
    }
   }finally{if(File.Exists(tmp))File.Delete(tmp);if(Directory.Exists(tmp))Directory.Delete(tmp,true);}
  }
