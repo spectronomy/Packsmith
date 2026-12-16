@@ -1,0 +1,7 @@
+Release/
+*.exe
+src/bin/
+src/obj/
+src/node_modules/
+src/bundle.js
+src/credits.txt

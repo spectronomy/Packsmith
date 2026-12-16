@@ -1,0 +1,193 @@
+export function prep(p){
+ p.index=new Map(p.keys.map((k,i)=>[k,i]));
+ p.parsed=new Map();
+ p.links=new Map();
+ p.image=k=>p.index.has(k)?'/png/'+p.id+'/'+p.index.get(k):'';
+ p.json=k=>{
+  if(!p.parsed.has(k)){
+   try{p.parsed.set(k,JSON.parse(p.data[k]))}catch{p.parsed.set(k,null)}
+  }
+  return p.parsed.get(k)
+ }
+ for(let m of Object.keys(p.data))if(m.includes('/models/')&&m.endsWith('.json')){
+  let obj=p.json(m)
+  for(let t of Object.values(obj?.textures||{})){
+   if(typeof t!=='string'||t.startsWith('#'))continue
+   let k=locate(t,'textures'),links=p.links.get(k)||[]
+   if(!links.includes(m))links.push(m)
+   p.links.set(k,links)
+  }
+ }
+ return p
+}
+// A texture drawn in Packsmith: edits[k]='paint:<id>', the PNG is served from /paint/<id>.png
+const painted=new Map()
+export function paintPack(id,k){
+ const key=id+'|'+k
+ if(!painted.has(key))painted.set(key,{id,name:'Рисунок Packsmith',path:'',vanilla:false,keys:[k],index:new Map([[k,0]]),sizes:[0],crc:[id],data:{},links:new Map(),json:()=>null,image:x=>x===k?'/paint/'+id.slice(6)+'.png':''})
+ return painted.get(key)
+}
+export function lookup(packs,game,edits){
+ const byId=new Map(packs.map(p=>[p.id,p]));
+ const read=(p,k,base=true)=>{
+  if(p===packs[0]&&Object.hasOwn(edits,k))return String(edits[k]).startsWith('paint:')?paintPack(edits[k],k):byId.get(edits[k])||(base&&game?.index.has(k)?game:null)
+  if(p?.index.has(k))return p
+  return base&&game?.index.has(k)?game:null
+ }
+ read.game=game;return read
+}
+export function locate(ref,dir){
+ if(typeof ref!=='string')return '';
+ let [ns,...rest]=ref.split(':');let path=rest.length?rest.join(':'):ns;
+ return 'assets/'+(rest.length?ns:'minecraft')+'/'+dir+'/'+path+(dir==='textures'?'.png':'.json')
+}
+export const short=k=>k?.split('/').pop().replace(/\.(json|png)$/,'')||''
+export const textureKey=k=>k.replace(/\/models\/(block|item)\//,'/textures/$1/').replace('/blockstates/','/textures/block/').replace('/items/','/textures/item/').replace(/\.json$/,'.png')
+export function describe(k){
+ const [,ns,folder,...parts]=k.split('/');
+ const first=parts[0],file=parts.join('/').replace(/\.[^.]+$/,'');
+ let type='other',ref='',direct=false
+ if(folder==='textures')type=['block','item','entity','gui','environment'].includes(first)?first:'other'
+ if(folder==='blockstates')type='state'
+ if(folder==='models'){type='model';direct=true}
+ if(folder==='items')type='def'
+ if(/\/(optifine|mcpatcher|citresewn|etf|emf|continuity)\//.test(k))type='mod'
+ let item=type==='item'||type==='def'||(direct&&first==='item')||k.includes('/cit/')
+ let block=type==='block'||type==='state'||(direct&&first==='block')
+ let id=file.replace(/^(item|block)\//,'')
+ ref=ns+':'+id
+ return {type,item,block,ref,id,ns,direct}
+}
+const arr=x=>Array.isArray(x)?x:x?[x]:[]
+function modern(node,out,depth=0){
+ if(!node||typeof node!=='object'||depth>25)return
+ if(typeof node.model==='string')out.push({model:node.model})
+ if(typeof node.base==='string')out.push({model:node.base})
+ for(const a of ['model','fallback','on_false','on_true','models','cases','entries'])for(const x of arr(node[a]))modern(x,out,depth+1)
+}
+export function resolve(p,k,get,variant=0,all=false){
+ const d=describe(k),deps=new Set(),textures=new Set(),pieces=[],variants=[],issues=[];
+ const png=k.endsWith('.png'), available=key=>get(p,key);
+ function read(key){
+  let src=available(key);if(!src)return null
+  deps.add(key);return src.json(key)
+ }
+ function addTex(key){
+  if(!key)return;
+  textures.add(key)
+  for(const a of [key,key+'.mcmeta',...['_n','_s','_e'].map(x=>key.replace(/\.png$/,x+'.png'))])if(available(a))deps.add(a)
+ }
+ if(png)addTex(k);else if(available(k))deps.add(k)
+ let targets=[];
+ if(d.direct)targets=[{key:k}]
+ else if(d.block){
+  let stateKey=locate(d.ref,'blockstates'),s=read(stateKey);
+  if(s?.variants){
+   let entries=Object.entries(s.variants).sort(([a],[b])=>score(b)-score(a))
+   function score(x){return (x.match(/(=straight|=bottom|=north|=false|=lower|=single|=0\b)/g)||[]).length}
+   for(const [name,val] of entries)for(const obj of arr(val))variants.push({name:name||'Обычный',targets:[obj]})
+  }
+  if(Array.isArray(s?.multipart)){
+   let combined=s.multipart.filter(m=>!m.when||/north|south|up/.test(JSON.stringify(m.when))).map(m=>arr(m.apply)[0]).filter(Boolean)
+   if(combined.length)variants.push({name:'Сборка',targets:combined})
+   for(const m of s.multipart)for(const a of arr(m.apply))variants.push({name:short(a.model),targets:[a]})
+  }
+  targets=all?variants.flatMap(v=>v.targets):variants[variant]?.targets||variants[0]?.targets||[]
+  if(!targets.length)targets=[{key:locate(d.ns+':block/'+d.id,'models')}]
+ }else if(d.item){
+  const def=read(locate(d.ref,'items'))
+  let opts=[]; modern(def?.model,opts)
+  if(opts.length){
+   opts=[...new Map(opts.map(a=>[a.model,a])).values()]
+   opts.forEach(a=>variants.push({name:short(a.model),targets:[a]}))
+   targets=all?opts:def?.model?.type?.endsWith('composite')?opts:[opts[variant]||opts[0]]
+  }else targets=[{key:locate(d.ns+':item/'+d.id,'models')}]
+ }
+ if(png&&d.block&&targets.length===1&&targets[0].key&&!available(targets[0].key)){
+  let candidates=[...new Set([...(p?.links.get(k)||[]),...(get.game?.links.get(k)||[])])]
+   .filter(m=>m.includes('/models/block/')&&available(m))
+  const score=m=>{
+   let a=short(k),b=short(m),i=0
+   while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++
+   return i*4-b.length+(b.includes('top')===a.includes('top')?4:0)
+  }
+  candidates.sort((a,b)=>score(b)-score(a))
+  if(candidates.length){
+   targets=[{key:candidates[0]}]
+   for(const a of candidates)variants.push({name:short(a),targets:[{key:a}]})
+   if(!all&&variants[variant])targets=variants[variant].targets
+  }
+ }
+ if(d.item&&targets.length===1){
+  let base=targets[0],modelKey=base.key||locate(base.model,'models')
+  let over=available(modelKey)?.json(modelKey)?.overrides
+  if(Array.isArray(over)&&over.length){
+   variants.length=0;variants.push({name:'Обычный',targets:[base]})
+   for(const a of over)if(a?.model)variants.push({name:short(a.model),targets:[a]})
+   if(!all)targets=variants[variant]?.targets||[base]
+  }
+ }
+ const seen=new Set()
+ function model(key,chain=new Set()){
+  if(chain.size>24||chain.has(key))return {}
+  let m=read(key)
+  if(!m)return {}
+  chain.add(key)
+  let parent=m.parent?model(locate(m.parent,'models'),chain):{}
+  if(all)for(let ov of arr(m.overrides))if(ov.model&&targets.length<4096)targets.push(ov)
+  return {...parent,...m,textures:{...parent.textures,...m.textures},display:{...parent.display,...m.display}}
+ }
+ for(const target of targets){
+  const key=target.key||locate(target.model,'models')
+  if(!key||seen.has(key+'|'+target.x+'|'+target.y))continue
+  seen.add(key+'|'+target.x+'|'+target.y)
+  const m=model(key)
+  const tex=ref=>{
+   for(let i=0;i<32&&typeof ref==='string'&&ref.startsWith('#');i++)ref=m.textures?.[ref.slice(1)]
+   if(ref?.sprite)ref=ref.sprite
+   if(typeof ref!=='string'||ref.startsWith('#'))return ''
+   return locate(ref,'textures')
+  }
+  for(const t of Object.keys(m.textures||{}))addTex(tex('#'+t))
+  if(Array.isArray(m.elements)&&m.elements.length){
+   for(const el of m.elements)for(const f of Object.values(el.faces||{}))addTex(tex(f.texture))
+   pieces.push({m,tex,target,key})
+  }else if(m.textures?.layer0){
+   const layers=Object.keys(m.textures).filter(t=>/^layer\d+$/.test(t)).sort().map(t=>tex('#'+t))
+   pieces.push({layers,m,target,key})
+  }
+ }
+ if(!pieces.length&&png&&(d.block||d.item)){
+  const side=k.replace(/_(side|top|bottom|front|end)\.png$/,'.png')
+  let stem=available(side)?side:k;
+  if(d.item)pieces.push({layers:[k],m:{}})
+  else{
+   let top=stem.replace('.png','_top.png'),bottom=stem.replace('.png','_bottom.png')
+   let map={side:stem,up:available(top)?top:stem,down:available(bottom)?bottom:available(top)?top:stem}
+   Object.values(map).forEach(addTex)
+   pieces.push({m:{elements:[{from:[0,0,0],to:[16,16,16],faces:Object.fromEntries(['north','east','south','west','up','down'].map(f=>[f,{texture:map[f]||stem}]))}]},tex:x=>x,target:{}})
+   issues.push('Упрощённая форма')
+  }
+ }
+ let primary=png?k:[...textures].find(key=>available(key))||textureKey(k)
+ if(png&&pieces.length&&pieces[0].key&&!pieces.some(part=>part.layers?.includes(k)||part.m.elements?.some(el=>Object.values(el.faces||{}).some(f=>part.tex(f.texture)===k))))issues.push('Текстура вне выбранного варианта')
+ return {d,pieces,deps,textures,primary,variants,issues}
+}
+export function filesFor(p,key,get,full,variant=0){
+ let result=new Set()
+ if(full){
+  let r=resolve(p,key,get,0,true)
+  for(const k of r.deps)if(get(p,k,false))result.add(k)
+  if(get(p,key,false))result.add(key)
+  if(key.includes('/optifine/')||key.includes('/mcpatcher/')){
+   let dir=key.slice(0,key.lastIndexOf('/')+1)
+   for(let k of p.keys)if(k.startsWith(dir)&&!k.slice(dir.length).includes('/'))result.add(k)
+  }
+ }else{
+  let k=key.endsWith('.png')?key:resolve(p,key,get,variant).primary
+  if(get(p,k,false)){result.add(k);if(get(p,k+'.mcmeta',false))result.add(k+'.mcmeta')}
+ }
+ return result
+}
+
+

@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"><link rel="stylesheet" href="style.css"></head>
+<body class="start"><canvas id="viewport"></canvas>
+<header><div class="brand"><svg aria-hidden="true" width="24" height="24" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 826 826"><path fill="currentColor" fill-rule="evenodd" d="M325 538L325 775L385 809L412 822L497 774L497 538L457 560L456 703L411 670L366 703L364 702L365 561ZM705 489L526 598L526 773L707 667L707 489ZM114 488L114 670L300 772L300 600ZM253 307L253 315L257 327L271 344L287 353L331 365L341 371L349 380L354 393L353 406L350 410L336 410L328 415L326 421L326 444L491 444L491 418L488 413L481 410L468 410L466 408L465 392L469 381L479 370L492 363L536 350L553 341L567 326L572 311L572 307ZM549 240L526 259L674 341L586 392L410 505L245 401L147 342L157 335L284 267L246 257L227 265L103 332L105 451L144 470L146 423L193 450L194 497L260 534L265 536L266 484L268 483L409 564L413 564L423 559L553 483L555 484L557 536L628 496L630 442L675 419L677 432L677 470L715 451L718 332L554 241ZM333 237L318 257L375 281ZM202 179L186 213L286 238ZM271 119L241 141L313 212L274 122ZM693 4L679 9L630 35L488 119L459 47L359 89L349 112L342 137L402 279L411 283L421 283L521 230L504 174L503 170L505 168L624 116L714 70L723 59L723 47L707 11L703 7Z"/></svg><span class="wordmark">Packsmith</span></div>
+<button data-a="file">Файл</button><button data-a="edit">Правка</button><button data-a="view">Вид</button><button data-a="help" class="extra">Справка</button>
+<i class="line editOnly"></i><div id="actions"></div><span class="space"></span>
+<button data-a="online" id="getPacks" title="Скачать ресурс-паки"></button><button data-a="settings" id="prefs" class="icon" title="Настройки" aria-label="Настройки"></button><div id="version"></div><button data-a="save" id="save"></button><button data-a="export" class="primary" id="export"></button></header>
+<section id="home"></section>
+<main hidden><aside id="left">
+<div class="cap">Ресурс-паки <span class="space"></span><button data-a="add"></button></div><div id="packs"></div>
+<div class="cap border">Каталог<span class="space"></span><button data-a="filter"></button></div>
+<label id="searchbar"><input id="query" placeholder="Найти ресурс" autocomplete="off"><kbd>Ctrl F</kbd></label>
+<div id="filters"><select id="category" aria-label="Категория"></select><select id="filter" aria-label="Фильтр"></select></div>
+<div id="list"></div></aside>
+<div id="lh" class="handle"></div>
+<section id="center">
+<div id="modes"></div>
+<div id="scene"><div id="grid"></div><div id="big" class="slot"></div><div id="label"></div><div id="tools"></div><div id="axis"></div><div id="hint"></div></div>
+<div id="gallery" class="clip" hidden></div>
+<div id="bh" class="handle"></div><div id="compare"><div class="cap">Сравнение<span id="qty"></span><span class="space"></span><span class="small extra">Правый клик для замены</span></div><div id="cards" class="clip"></div></div>
+</section>
+<div id="rh" class="handle"></div>
+<aside id="right"><div class="cap">Свойства<span class="space"></span><button data-a="fav" title="Избранное"></button></div><div id="details"></div>
+<div class="cap border">История<span class="space"></span><button data-a="history"></button></div><div id="history"></div></aside>
+</main><footer></footer>
+<div id="menu" hidden></div><dialog aria-labelledby="modalHeading"></dialog><div id="toast" hidden></div><aside id="update" hidden aria-live="polite"></aside><div id="busy" hidden></div><div id="drop" hidden>Отпустите, чтобы добавить паки</div>
+<script src="bundle.js"></script></body></html>
+
+

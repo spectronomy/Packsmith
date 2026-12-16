@@ -1,0 +1,311 @@
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using J=System.Text.Json.JsonElement;
+
+namespace Packsmith;
+partial class Window:Form{
+ [STAThread] static void Main(string[] args){
+  AfterUpdate(args);
+  ApplicationConfiguration.Initialize();
+  Application.Run(new Window());
+ }
+ [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int l);
+ readonly string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Packsmith");
+ readonly string mc=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),".minecraft");
+ const string origin="https://packsmith.local/";
+ WebView2 web=new(){Dock=DockStyle.Fill,DefaultBackgroundColor=Color.FromArgb(22,22,22),AllowExternalDrop=true};
+ CoreWebView2 core=>web.CoreWebView2;
+ ConcurrentDictionary<string,Pack> packs=new();
+ Dictionary<string,string> versions=new();
+ Dictionary<string,int> formats=new();
+ string Auto=>Path.Combine(home,"last.packsmith");
+ static string Str(J j,string k)=>j.TryGetProperty(k,out var v)?v.GetString():null;
+ static Stream Resource(string file)=>Assembly.GetExecutingAssembly().GetManifestResourceStream("Packsmith."+file);
+ public Window(){
+  Text="Packsmith"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+  BackColor=web.DefaultBackgroundColor;MinimumSize=new(930,610); Size=new(1420,910);
+  StartPosition=FormStartPosition.CenterScreen;
+  WindowState=FormWindowState.Maximized;
+  Controls.Add(web);
+  Shown+=Init;
+  FormClosed+=(_,_)=>{web.Dispose();foreach(var p in packs.Values)p.Dispose();};
+ }
+ async void Init(object sender,EventArgs args){
+  try{
+   int yes=1,caption=0x161616;DwmSetWindowAttribute(Handle,20,ref yes,4);DwmSetWindowAttribute(Handle,35,ref caption,4);
+   Directory.CreateDirectory(home);
+   var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(home,"WebView"));
+   await web.EnsureCoreWebView2Async(env);
+   core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.IsStatusBarEnabled=false;
+   core.Settings.AreBrowserAcceleratorKeysEnabled=false;core.Settings.IsZoomControlEnabled=false;
+   core.Settings.AreDevToolsEnabled=false;
+   core.NavigationStarting+=(_,e)=>e.Cancel=e.Uri!=origin;
+   core.NewWindowRequested+=(_,e)=>e.Handled=true;
+   core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
+   core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
+   core.WebResourceRequested+=(_,e)=>{
+    Stream stream=null;string mime="image/png";
+    var url=e.Request.Uri;
+    if(url.StartsWith(origin)){
+     var f=url.Substring(origin.Length);
+     if((f.StartsWith("geist-")||f.StartsWith("pixelify-sans-")||f.StartsWith("unbounded-")) && f.EndsWith(".woff2")){
+      stream=Resource(f);mime="font/woff2";
+     }else if(Regex.IsMatch(f,@"^skin-\d\.png$")){
+      stream=Resource(f);
+     }else if(f.StartsWith("paint/")){
+      var name=f[6..];if(Regex.IsMatch(name,"^[a-f0-9]{32}\\.png$")&&File.Exists(Path.Combine(home,"paint",name)))stream=new MemoryStream(File.ReadAllBytes(Path.Combine(home,"paint",name)));
+     }else if(f=="" || f=="bundle.js" || f=="style.css"){
+      stream=Resource(f==""?"index.html":f);
+      mime=f==""?"text/html; charset=utf-8":f=="style.css"?"text/css":"application/javascript";
+     }else{
+      var a=f.Split('/');
+      if(a.Length==3 && a[0]=="png" && packs.TryGetValue(a[1],out var pack) && int.TryParse(a[2],out int i) && i>=0 && i<pack.ordered.Count){
+       var file=pack.ordered[i];
+       if(file.key.EndsWith(".png",StringComparison.OrdinalIgnoreCase))try{stream=new MemoryStream(pack.Read(file));}catch{}
+      }
+     }
+    }
+    e.Response=env.CreateWebResourceResponse(stream,stream==null?404:200,stream==null?"Missing":"OK","Content-Type: "+mime+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
+   };
+   core.WebMessageReceived+=async (_,e)=>{
+    if(e.Source!=origin)return;
+    var request=JsonDocument.Parse(e.WebMessageAsJson).RootElement;
+    var seq=request.GetProperty("seq").GetInt32();
+    try{
+     var value=await Command(request,e);
+     var result=await Task.Run(()=>JsonSerializer.Serialize(new{seq,value}));
+     if(!IsDisposed)core.PostWebMessageAsJson(result);
+    }catch(Exception ex){if(!IsDisposed)core.PostWebMessageAsJson(JsonSerializer.Serialize(new{seq,error=ex.Message}));}
+   };
+   core.Navigate(origin);
+  }catch(Exception ex){MessageBox.Show("Ошибка запуска Packsmith. Проверьте Microsoft Edge WebView2 Runtime.\n"+ex.Message);Close();}
+ }
+ string Lang(string v){
+  try{
+   var id=JsonDocument.Parse(File.ReadAllText(Path.Combine(mc,"versions",v,v+".json"))).RootElement.GetProperty("assets").GetString();
+   if(!Regex.IsMatch(id,@"^[a-zA-Z0-9._-]+$"))return null;
+   var hash=JsonDocument.Parse(File.ReadAllText(Path.Combine(mc,"assets","indexes",id+".json"))).RootElement.GetProperty("objects").GetProperty("minecraft/lang/ru_ru.json").GetProperty("hash").GetString();
+   if(Regex.IsMatch(hash,"^[a-f0-9]{40}$"))return File.ReadAllText(Path.Combine(mc,"assets","objects",hash[..2],hash));
+  }catch{}return null;
+ }
+ void GetVersions(){
+  var dir=Path.Combine(mc,"versions");
+  if(Directory.Exists(dir))foreach(var d in Directory.EnumerateDirectories(dir)){
+   string v=Path.GetFileName(d),p=Path.Combine(d,v+".jar");
+   if(Regex.IsMatch(v,@"^\d+\.\d+(\.\d+)?$")&&File.Exists(p)){
+    versions[v]=p;
+    try{
+     using var zip=System.IO.Compression.ZipFile.OpenRead(p);
+     using var file=zip.GetEntry("version.json").Open();
+     var ver=JsonDocument.Parse(file).RootElement.GetProperty("pack_version");
+     formats[v]=(ver.TryGetProperty("resource",out var fmt)?fmt:ver.GetProperty("resource_major")).GetInt32();
+    }catch{}
+   }
+  }
+ }
+ Pack LoadPack(string p,bool game=false){
+  var key=Pack.Hash(Path.GetFullPath(p));
+  return packs.GetOrAdd(key,_=>new Pack(p,game));
+ }
+ async Task<object> Import(string[] paths){
+  return await Task.Run(()=>{
+   var results=new List<object>();var errors=new List<string>();
+   foreach(var p in paths)try{
+    if(!Directory.Exists(p)&&!p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))throw new IOException("Выберите ZIP или папку.");
+    results.Add(LoadPack(p).Info());
+   }catch(Exception ex){errors.Add(Path.GetFileName(p)+" — "+ex.Message);}
+   return new{results,errors};
+  });
+ }
+ static void Atomic(string dest,string content){
+  var tmp=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
+  try{File.WriteAllText(tmp,content);File.Move(tmp,dest,true);}finally{if(File.Exists(tmp))File.Delete(tmp);}
+ }
+ async Task<object> Command(J q,CoreWebView2WebMessageReceivedEventArgs ev){
+  string op=Str(q,"op"),rp=Path.Combine(mc,"resourcepacks");
+  switch(op){
+  case "onlineGames":return (await Api("tag/game_version")).EnumerateArray().Where(o=>Str(o,"version_type")=="release").Select(o=>Str(o,"version")).Take(110).ToArray();
+  case "onlineSearch":return await Search(q);
+  case "onlineFiles":return await Releases(q);
+  case "remoteIcon":return await RemoteIcon(Str(q,"url"));
+  case "download":return await Fetch(Str(q,"sha"));
+  case "cancelDownload":transfer?.Cancel();return true;
+  case "curseforge":return await BrowseCurse();
+  case "saved":return Saved();
+  case "showDownloads":
+   Directory.CreateDirectory(Downloads);Process.Start(new ProcessStartInfo("explorer.exe"){ArgumentList={Downloads}});return true;
+  case "fromDownloads":{
+   var names=q.GetProperty("names").Deserialize<string[]>();var existing=Saved();
+   return await Import(names.Where(n=>existing.Contains(n)).Select(n=>Path.Combine(Downloads,n)).ToArray());
+  }
+  case "checkUpdate":return await CheckUpdate();
+  case "installUpdate":return await InstallUpdate();
+  case "init":
+   await Task.Run(GetVersions);
+   return new{app=Current.ToString(),updated=justUpdated,formats,versions=versions.Keys.OrderByDescending(x=>Version.Parse(x)),last=File.Exists(Auto),local=Directory.Exists(rp)?Directory.EnumerateFileSystemEntries(rp).Where(p=>p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)||File.Exists(Path.Combine(p,"pack.mcmeta"))).Select(Path.GetFileName).Order().ToArray():[]};
+  case "game":{
+   string v=Str(q,"version");if(!versions.TryGetValue(v,out var jar))return null;
+   return await Task.Run(()=>{
+    var g=LoadPack(jar,true);return new{pack=g.Info(),ru=Lang(v)??versions.Keys.OrderByDescending(x=>Version.TryParse(x,out var version)?version:new Version()).Select(Lang).FirstOrDefault(t=>t!=null)};
+   });
+  }
+  case "covers":{
+   var names=q.GetProperty("names").Deserialize<string[]>();
+   return await Task.Run(()=>names.Select(name=>{
+    if(name!=Path.GetFileName(name)||!Pack.Safe(name))return null;
+    string path=Path.Combine(rp,name);
+    try{
+     if(Directory.Exists(path)){
+      var icon=new FileInfo(Path.Combine(path,"pack.png"));
+      if(icon.Exists && icon.Length<1048576 && !icon.Attributes.HasFlag(FileAttributes.ReparsePoint))
+       return Convert.ToBase64String(File.ReadAllBytes(icon.FullName));
+     }else if(name.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)){
+      using var archive=System.IO.Compression.ZipFile.OpenRead(path);
+      var entry=archive.GetEntry("pack.png")??archive.Entries.FirstOrDefault(e=>e.FullName.EndsWith("/pack.png")&&e.FullName.Count(c=>c=='/')==1);
+      if(entry!=null && entry.Length>0 && entry.Length<1048576){
+       using var input=entry.Open();var b=new byte[(int)entry.Length];input.ReadExactly(b);
+       return Convert.ToBase64String(b);
+      }
+     }
+    }catch{}
+    return null;
+   }).ToArray());
+  }
+  case "local":{
+   var names=q.GetProperty("names").Deserialize<string[]>();
+   return await Import(names.Where(n=>n==Path.GetFileName(n)&&Pack.Safe(n)).Select(n=>Path.Combine(rp,n)).ToArray());
+  }
+  case "drop":return await Import(ev.AdditionalObjects.OfType<CoreWebView2File>().Select(x=>x.Path).ToArray());
+  case "folder":{
+   using var d=new FolderBrowserDialog{Description="Выберите папки ресурс-паков",UseDescriptionForTitle=true,InitialDirectory=rp};
+   return d.ShowDialog(this)==DialogResult.OK?await Import([d.SelectedPath]):null;
+  }
+  case "zip":{
+   using var d=new OpenFileDialog{Filter="Ресурс-пак (*.zip)|*.zip",InitialDirectory=rp,Multiselect=true};
+   return d.ShowDialog(this)==DialogResult.OK?await Import(d.FileNames):null;
+  }
+  case "jar":{
+   using var d=new OpenFileDialog{Filter="Клиент Java (*.jar)|*.jar"};
+   if(d.ShowDialog(this)!=DialogResult.OK)return null;
+   var p=await Task.Run(()=>LoadPack(d.FileName,true));versions[p.name]=p.path;return new{pack=p.Info(),ru=Lang(p.name)};
+  }
+  case "release":{
+   if(packs.TryRemove(Str(q,"id"),out var p))lock(p)p.Dispose();return true;
+  }
+  case "reveal":{
+   var rid=Str(q,"id")??"";
+   if(rid.StartsWith("paint:")&&Regex.IsMatch(rid[6..],"^[a-f0-9]{32}$")){Process.Start("explorer.exe","/select,\""+Path.Combine(home,"paint",rid[6..]+".png")+"\"");return true;}
+   var p=packs[rid];string file=p.path;
+   if(p.files.TryGetValue(Str(q,"key")??"",out var f)&&f.disk!=null)file=f.disk;
+   Process.Start("explorer.exe","/select,\""+file+"\"");return true;
+  }
+  case "save":case "auto":{
+   string dest=Auto;
+   if(op=="save"){
+    using var d=new SaveFileDialog{Filter="Packsmith|*.packsmith",DefaultExt="packsmith",FileName="Мой проект.packsmith"};
+    if(d.ShowDialog(this)!=DialogResult.OK)return null;dest=d.FileName;
+    if(!dest.EndsWith(".packsmith",StringComparison.OrdinalIgnoreCase))throw new IOException("Нужно расширение .packsmith");
+   }
+   Atomic(dest,q.GetProperty("project").GetRawText());return dest;
+  }
+  case "load":case "resume":{
+   string src=Auto;
+   if(op=="load"){
+    using var d=new OpenFileDialog{Filter="Packsmith|*.packsmith"};
+    if(d.ShowDialog(this)!=DialogResult.OK)return null;src=d.FileName;
+   }
+   var state=JsonDocument.Parse(File.ReadAllText(src)).RootElement;
+   var paths=state.GetProperty("paths").Deserialize<string[]>();
+   if(paths.Any(p=>!Regex.IsMatch(p,@"^[a-zA-Z]:[\\/]")))throw new IOException("Проект должен ссылаться на локальные паки.");
+   return new{state,payload=await Import(paths)};
+  }
+  case "icon":{
+   using var d=new OpenFileDialog{Filter="PNG|*.png"};
+   if(d.ShowDialog(this)!=DialogResult.OK)return null;
+   if(new FileInfo(d.FileName).Length>4194304)throw new IOException("Значок больше 4 МБ");
+   using var img=Image.FromFile(d.FileName);
+   if(img.Width!=img.Height)throw new IOException("Нужен квадратный значок.");
+   using var data=new MemoryStream();img.Save(data,System.Drawing.Imaging.ImageFormat.Png);return Convert.ToBase64String(data.ToArray());
+  }
+  case "export":{
+   var main=packs[Str(q,"main")];if(main.vanilla)throw new IOException();
+   string mode=Str(q,"mode"),name=Str(q,"name"),dest;
+   bool folder=mode=="folder",backup=mode=="write";
+   if(!Pack.Safe(name)||name.Contains('/'))throw new IOException("Укажите допустимое имя.");
+   if(backup){
+    if(Directory.Exists(main.path)||MessageBox.Show(this,"Заменить архив "+main.path+"?\nРядом будет создана резервная копия .bak. После этого проект закроется.","Запись в основной ZIP",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return null;
+    dest=main.path;
+   }else if(folder){
+    using var d=new FolderBrowserDialog{Description="Где создать папку «"+name+"»?",UseDescriptionForTitle=true};
+    if(d.ShowDialog(this)!=DialogResult.OK)return null;dest=Path.Combine(d.SelectedPath,name);
+   }else{
+    using var d=new SaveFileDialog{Filter="ZIP|*.zip",FileName=name+".zip",DefaultExt="zip"};
+    if(d.ShowDialog(this)!=DialogResult.OK)return null;dest=d.FileName;
+    if(!dest.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))throw new IOException("Нужно расширение .zip");
+   }
+   if(!backup && packs.Values.Any(p=>string.Equals(dest,p.path,StringComparison.OrdinalIgnoreCase)||dest.StartsWith(p.path+"\\",StringComparison.OrdinalIgnoreCase)))throw new IOException("Выберите место вне исходных паков.");
+   var changes=q.GetProperty("changes").Deserialize<Dictionary<string,string>>();
+   var snapshot=new Dictionary<string,Pack>(packs);
+   await Task.Run(()=>Writer.Export(dest,main,snapshot,changes,Path.Combine(home,"paint"),folder,Str(q,"meta"),Str(q,"icon"),backup));
+   if(backup){if(File.Exists(Auto))File.Delete(Auto);BeginInvoke(()=>Close());}
+   return dest;
+  }
+  case "paint":{
+   // painted textures are content-addressed files, so undo/redo and saved projects only keep the id
+   var png=Convert.FromBase64String(Str(q,"png")??"");
+   if(png.Length<8||png.Length>16777216||png[0]!=0x89||png[1]!=(byte)'P')throw new IOException("Не удалось сохранить рисунок.");
+   var id=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png))[..32].ToLowerInvariant();
+   var dir=Path.Combine(home,"paint");Directory.CreateDirectory(dir);
+   var file=Path.Combine(dir,id+".png");if(!File.Exists(file))await File.WriteAllBytesAsync(file,png);
+   return id;
+  }
+  case "mcfont":{
+   // the bitmap font sheets of the newest installed client; the page builds the font from them
+   var v=versions.Keys.Where(formats.ContainsKey).OrderByDescending(x=>Version.Parse(x)).FirstOrDefault();
+   if(v==null)return null;
+   return await Task.Run(()=>{
+    using var zip=System.IO.Compression.ZipFile.OpenRead(versions[v]);
+    string Text(string k){var e=zip.GetEntry(k);if(e==null||e.Length>1048576)return null;using var r=new StreamReader(e.Open());return r.ReadToEnd();}
+    var json=Text("assets/minecraft/font/include/default.json")??Text("assets/minecraft/font/default.json");
+    if(json==null)return null;
+    var list=new List<object>();
+    foreach(var p in JsonDocument.Parse(json).RootElement.GetProperty("providers").EnumerateArray()){
+     var m=Regex.Match(Str(p,"type")=="bitmap"?Str(p,"file")??"":"",@"^(minecraft:)?(font/[a-z0-9_]+\.png)$");
+     var e=m.Success?zip.GetEntry("assets/minecraft/textures/"+m.Groups[2].Value):null;
+     if(e==null||e.Length>4194304||list.Count>=8)continue;
+     using var data=new MemoryStream();using(var input=e.Open())input.CopyTo(data);
+     list.Add(new{chars=p.GetProperty("chars"),ascent=p.GetProperty("ascent").GetInt32(),height=p.TryGetProperty("height",out var h)?h.GetInt32():8,png=Convert.ToBase64String(data.ToArray())});
+    }
+    return (object)new{version=v,providers=list};
+   });
+  }
+  case "copy":Clipboard.SetText(Str(q,"text"));return true;
+  case "chrome":{
+   // title bar follows the UI theme; colour comes from the page, so accept only #rrggbb
+   var hex=Str(q,"color")??"";if(!Regex.IsMatch(hex,"^#[0-9a-fA-F]{6}$"))return false;
+   var c=ColorTranslator.FromHtml(hex);int dark=q.TryGetProperty("dark",out var d)&&d.GetBoolean()?1:0,caption=c.B<<16|c.G<<8|c.R;
+   DwmSetWindowAttribute(Handle,20,ref dark,4);DwmSetWindowAttribute(Handle,35,ref caption,4);web.DefaultBackgroundColor=c;return true;
+  }
+  case "credits":return new StreamReader(Resource("credits.txt")).ReadToEnd();
+  case "full":
+   if(FormBorderStyle==FormBorderStyle.None){FormBorderStyle=FormBorderStyle.Sizable;WindowState=FormWindowState.Maximized;}
+   else{WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.None;WindowState=FormWindowState.Maximized;}
+   return true;
+
+  }
+  return null;
+ }
+}
+
+
+
+
+
+
+

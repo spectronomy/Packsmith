@@ -1,0 +1,17 @@
+{
+  "name": "packsmith",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test models.test.js description.test.js mcfont.test.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/pixelify-sans": "^5.3.1",
+    "@fontsource-variable/unbounded": "5.3.1",
+    "esbuild": "^0.25.12",
+    "lucide": "^0.468.0",
+    "three": "^0.180.0"
+  }
+}

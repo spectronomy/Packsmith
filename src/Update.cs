@@ -1,0 +1,87 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Packsmith;
+// Self-update from GitHub releases: the release must carry Packsmith.exe and Packsmith.exe.sha256
+partial class Window{
+ const string Repo="spectronomy/Packsmith";
+ static readonly Version Current=Norm(Assembly.GetExecutingAssembly().GetName().Version);
+ static readonly HttpClient updates=new(new HttpClientHandler{AllowAutoRedirect=true,MaxAutomaticRedirections=5}){
+  Timeout=TimeSpan.FromMinutes(15),DefaultRequestHeaders={{"User-Agent","Packsmith/"+Current+" (update check)"}}
+ };
+ record Release(Version version,string exe,string sha,long size);
+ Release pending;
+ static bool justUpdated;
+ static Version Norm(Version v)=>new(v.Major,v.Minor,Math.Max(0,v.Build));
+ static bool Asset(string url)=>url!=null&&url.StartsWith("https://github.com/"+Repo+"/releases/download/",StringComparison.Ordinal);
+
+ async Task<object> CheckUpdate(){
+  using var req=new HttpRequestMessage(HttpMethod.Get,"https://api.github.com/repos/"+Repo+"/releases/latest");
+  req.Headers.Accept.ParseAdd("application/vnd.github+json");
+  using var reply=await updates.SendAsync(req);
+  if(reply.StatusCode==HttpStatusCode.NotFound)return new{current=Current.ToString()};
+  if(!reply.IsSuccessStatusCode)throw new IOException("GitHub вернул ошибку "+(int)reply.StatusCode+". Повторите позже.");
+  using var doc=JsonDocument.Parse(await reply.Content.ReadAsStringAsync());
+  var r=doc.RootElement;var tag=Str(r,"tag_name")??"";
+  if(!Version.TryParse(tag.TrimStart('v','V'),out var v))throw new IOException("Непонятный номер версии: "+tag);
+  string exe=null,sha=null;long size=0;
+  foreach(var a in r.GetProperty("assets").EnumerateArray()){
+   string name=Str(a,"name"),url=Str(a,"browser_download_url");
+   if(!Asset(url))continue;
+   if(name=="Packsmith.exe"){exe=url;size=a.GetProperty("size").GetInt64();}
+   else if(name=="Packsmith.exe.sha256")sha=url;
+  }
+  v=Norm(v);
+  if(v<=Current||exe==null||sha==null||size<=0||size>MaxDownload){pending=null;return new{current=Current.ToString()};}
+  pending=new(v,exe,sha,size);
+  return new{current=Current.ToString(),version=v.ToString(),notes=Str(r,"body")??"",size,date=Str(r,"published_at")};
+ }
+
+ async Task<object> InstallUpdate(){
+  var u=pending??throw new IOException("Сначала проверьте обновления.");
+  if(transfer!=null)throw new IOException("Дождитесь завершения загрузки.");
+  string exePath=Environment.ProcessPath,tmp=exePath+".download",old=exePath+".old";
+  using var cancel=new CancellationTokenSource(TimeSpan.FromMinutes(15));transfer=cancel;
+  try{
+   var expected=Regex.Match(await updates.GetStringAsync(u.sha,cancel.Token),"[a-fA-F0-9]{64}").Value.ToLowerInvariant();
+   if(expected.Length!=64)throw new IOException("В релизе нет контрольной суммы.");
+   using(var reply=await updates.GetAsync(u.exe,HttpCompletionOption.ResponseHeadersRead,cancel.Token)){
+    reply.EnsureSuccessStatusCode();
+    using var input=await reply.Content.ReadAsStreamAsync(cancel.Token);
+    using var output=new FileStream(tmp,FileMode.Create,FileAccess.Write,FileShare.None,65536,true);
+    using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    byte[] buf=new byte[81920];long done=0,last=0;
+    while(true){
+     int n=await input.ReadAsync(buf,cancel.Token);if(n==0)break;
+     if((done+=n)>u.size)throw new IOException("Размер файла отличается от заявленного.");
+     hash.AppendData(buf,0,n);await output.WriteAsync(buf.AsMemory(0,n),cancel.Token);
+     if(Environment.TickCount64-last>125||done==u.size){Progress(done,u.size);last=Environment.TickCount64;}
+    }
+    if(done!=u.size)throw new IOException("Соединение прервано. Повторите обновление.");
+    if(Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant()!=expected)throw new IOException("Контрольная сумма не совпала. Обновление отменено.");
+   }
+   // a running exe can be renamed but not overwritten: move it aside, put the new one in its place
+   if(File.Exists(old))File.Delete(old);
+   File.Move(exePath,old);
+   try{File.Move(tmp,exePath);}catch{File.Move(old,exePath);throw;}
+   Process.Start(new ProcessStartInfo(exePath,"--updated "+Environment.ProcessId){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exePath)});
+   BeginInvoke(new Action(Close));
+   return true;
+  }catch(OperationCanceledException){throw new IOException("Загрузка отменена или истекло время ожидания.");}
+  catch(UnauthorizedAccessException){throw new IOException("Нет прав на запись в папку Packsmith. Перенесите приложение в свою папку или скачайте релиз вручную.");}
+  finally{transfer=null;if(File.Exists(tmp))File.Delete(tmp);}
+ }
+
+ // called from Main before the window opens: wait for the old process, then drop its file
+ static void AfterUpdate(string[] args){
+  if(args.Length!=2||args[0]!="--updated"||!int.TryParse(args[1],out var pid))return;
+  justUpdated=true;
+  try{using var p=Process.GetProcessById(pid);p.WaitForExit(15000);}catch{}
+  for(int i=0;i<10;i++)try{var old=Environment.ProcessPath+".old";if(File.Exists(old))File.Delete(old);break;}catch{Thread.Sleep(300);}
+ }
+}
