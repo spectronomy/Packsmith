@@ -144,13 +144,16 @@ partial class Window:Form{
    var names=q.GetProperty("names").Deserialize<string[]>();var existing=Saved();
    return await Import(names.Where(n=>existing.Contains(n)).Select(n=>Path.Combine(Downloads,n)).ToArray());
   }
+  case "remoteVersions":return await RemoteVersions();
   case "checkUpdate":return await CheckUpdate();
   case "installUpdate":return await InstallUpdate();
   case "init":
-   await Task.Run(GetVersions);
+   await Task.Run(()=>{GetVersions();ScanClients();});
    return new{app=Current.ToString(),updated=justUpdated,formats,versions=versions.Keys.OrderByDescending(x=>Version.Parse(x)),last=File.Exists(Auto),local=Directory.Exists(rp)?Directory.EnumerateFileSystemEntries(rp).Where(p=>p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)||File.Exists(Path.Combine(p,"pack.mcmeta"))).Select(Path.GetFileName).Order().ToArray():[]};
   case "game":{
-   string v=Str(q,"version");if(!versions.TryGetValue(v,out var jar))return null;
+   string v=Str(q,"version");
+   if(!versions.ContainsKey(v)&&IsRelease(v))await DownloadClient(v);
+   if(!versions.TryGetValue(v,out var jar))return null;
    return await Task.Run(()=>{
     var g=LoadPack(jar,true);return new{pack=g.Info(),ru=Lang(v)??versions.Keys.OrderByDescending(x=>Version.TryParse(x,out var version)?version:new Version()).Select(Lang).FirstOrDefault(t=>t!=null)};
    });

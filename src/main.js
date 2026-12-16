@@ -122,12 +122,22 @@ function header(){
  $('#actions').innerHTML=btn('undo','Undo2','','Отменить • Ctrl+Z','',!undo.length)+btn('redo','Redo2','','Повторить • Ctrl+Y','',!redo.length)+'<i class="line extra"></i>'+btn('left','PanelLeft','','Каталог','extra')+btn('right','PanelRight','','Свойства','extra')
  $('#save').innerHTML=icon('Save');$('#save').title='Сохранить проект • Ctrl+S';$('#save').disabled=off
  $('#export').innerHTML=icon('Download',15)+'Экспорт';$('#export').disabled=off
- $('#version').innerHTML='<span class="extra">Minecraft Java</span><select id="versions" title="Базовые модели из локального клиента Minecraft">'+options({'':'Без клиента',...Object.fromEntries(info.versions.map(v=>[v,v])),jar:'Обзор JAR…'},game?.name||'')+'</select>'
- $('#versions').onchange=e=>wait('Читаю модели Java…',async()=>{resetOnLoad=false;await setGame(e.target.value);refresh(true);auto()})
+ $('#version').innerHTML='<span class="extra">Minecraft Java</span><select id="versions" title="Базовые модели из локального клиента Minecraft">'+options({'':'Без клиента',...Object.fromEntries(clientList()),jar:'Обзор JAR…'},game?.name||'')+'</select>'
+ $('#versions').onchange=e=>{const v=e.target.value;fetching=info.versions.includes(v)||v==='jar'?'':v;wait(fetching?'Скачиваю Minecraft '+v+'…':'Читаю модели Java…',async()=>{try{resetOnLoad=false;await setGame(v);refresh(true);auto()}finally{fetching=''}})}
  document.body.classList.toggle('start',off)
  $('footer').innerHTML=(off?'':icon('Boxes',14)+filtered.length+' из '+catalog.length+' ресурсов<i></i>'+ 'Изменено файлов: '+dirtyCount()+(selected.size>1?'<i></i>Выбрано: '+selected.size:''))+'<span class="space"></span>'+(game?'Java '+esc(game.name)+'<i></i>Формат '+game.format:'Без базовых моделей')
 }
 
+// installed clients plus every release on Mojang's servers; the rest download on first pick
+let fetching=''
+const vnum=v=>v.split('.').map(Number)
+function clientList(){
+ const all=[...new Set([...info.versions,...(info.remote||[])])].sort((a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<3;i++)if((y[i]||0)!==(x[i]||0))return (y[i]||0)-(x[i]||0);return 0})
+ return all.map(v=>[v,info.versions.includes(v)?v:v+' · скачать'])
+}
+channel.addEventListener('message',({data})=>{
+ if(data.transfer&&fetching)$('#busy').textContent='Скачиваю Minecraft '+fetching+'… '+Math.round(data.done/Math.max(data.total,1)*100)+'%'
+})
 async function setGame(v){
  if(v===game?.name)return
  let old=game
@@ -691,6 +701,7 @@ async function boot(){
  if(look('font')!=='sans')loadMcFont()
  if(info.updated)toast('Packsmith обновлён до версии '+info.app)
  setTimeout(()=>checkUpdate(false),4000)
+ rpc('remoteVersions').then(r=>{info.remote=r;if($('#versions'))header()}).catch(()=>{})
 }
 // updates: one GitHub request per launch; the card appears only when a newer release exists
 let upd={state:'idle'}
