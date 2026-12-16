@@ -611,7 +611,7 @@ async function act(a,b){
  case 'filter':await sizeFilter();break
  case 'grid':$('#grid').hidden=!$('#grid').hidden;tools();break
  case 'reset':reset(names.get(key)?.item);break
- case 'spin':view.spin=!view.spin;tools();break
+ case 'spin':view.spin=!view.spin;tools();invalidate();break
  case 'light':view.light=view.light===1?1.35:view.light===1.35?.65:1;invalidate();break
  case 'color':{
   let colors=['','#373737','#858585','#111111'],s=document.documentElement.style;s.setProperty('--stage',colors[(colors.indexOf(s.getPropertyValue('--stage'))+1)%colors.length]);break

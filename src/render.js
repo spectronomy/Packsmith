@@ -3,7 +3,7 @@ import {resolve} from './models'
 const rad=Math.PI/180
 const canvas=document.getElementById('viewport')
 let renderer
-try{renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})}catch{renderer=null}
+try{renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:false})}catch{renderer=null}
 renderer?.setPixelRatio(Math.min(1.6,devicePixelRatio))
 if(renderer)renderer.autoClear=false
 const camera=new T.OrthographicCamera(-1,1,1,-1,.1,500)
@@ -44,15 +44,36 @@ function texture(img,anim,ticks){
  if(anim){
   let w=anim.width||Math.min(img.width,img.height),h=anim.height||w,cols=Math.max(1,Math.floor(img.width/w)),rows=Math.max(1,Math.floor(img.height/h))
   let frames=Array.isArray(anim.frames)&&anim.frames.length?anim.frames:Array.from({length:Math.min(cols*rows,4096)},(_,i)=>i)
-  let durations=frames.map(x=>Math.max(1,x?.time||anim.frametime||1)),total=durations.reduce((a,b)=>a+b,0)
-  map.repeat.set(w/img.width,h/img.height)
-  let update=t=>{
-   let time=Math.floor(t/50)%total,i=0
-   while(time>=durations[i]&&i<frames.length-1)time-=durations[i++]
-   let f=frames[i]?.index??frames[i]??0
-   map.offset.set(f%cols*w/img.width,1-(1+Math.floor(f/cols))*h/img.height)
+  // Merge consecutive entries that display the same tile, including held frames.
+  const sequence=[]
+  let total=0
+  for(const entry of frames){
+   const index=entry?.index??entry??0
+   total+=Math.max(1,entry?.time||anim.frametime||1)*50
+   const previous=sequence.at(-1)
+   if(previous?.index===index)previous.end=total
+   else sequence.push({index,end:total})
   }
-  update(0);if(frames.length>1)ticks.push(update)
+  map.repeat.set(w/img.width,h/img.height)
+  let current
+  const animation={next:0,update(time){
+   const phase=time%total
+   let lo=0,hi=sequence.length-1
+   while(lo<hi){
+    const mid=(lo+hi)>>1
+    if(phase<sequence[mid].end)hi=mid;else lo=mid+1
+   }
+   const frame=sequence[lo]
+   // At the loop boundary the first tile can match the last.
+   const wrap=lo===sequence.length-1&&sequence[0].index===frame.index
+   animation.next=time-phase+frame.end+(wrap?sequence[0].end:0)
+   if(current===frame.index)return false
+   current=frame.index
+   map.offset.set(current%cols*w/img.width,1-(1+Math.floor(current/cols))*h/img.height)
+   return true
+  }}
+  animation.update(0)
+  if(sequence.length>1)ticks.push(animation)
  }
  return map
 }
@@ -209,17 +230,40 @@ async function build(pack,key,get,mode,variant){
   for(const tex of maps.values())tex.dispose()
  }}
 }
-let slots=new Map(),dirty=true,last=0,turn=0
+const slots=new Map()
+let dirty=true,turn=0,lastSpin=null,frameRequest=null,animationTimer=null
+let visibleAnimations=[],canSpin=false
 export const view={x:.48,y:-.68,zoom:1,dx:0,dy:0,spin:false,light:1}
-export function invalidate(){dirty=true}
+function queueFrame(){
+ if(!renderer||frameRequest!==null)return
+ if(animationTimer!==null){clearTimeout(animationTimer);animationTimer=null}
+ frameRequest=requestAnimationFrame(draw)
+}
+export function invalidate(){
+ dirty=true
+ queueFrame()
+}
+function schedule(){
+ if(view.spin&&canSpin){queueFrame();return}
+ lastSpin=null
+ let next=Infinity
+ for(const animation of visibleAnimations)next=Math.min(next,animation.next)
+ if(Number.isFinite(next)){
+  // Wait for the next visible texture change, then present on the display refresh.
+  animationTimer=setTimeout(()=>{
+   animationTimer=null
+   queueFrame()
+  },Math.max(0,next-performance.now()))
+ }
+}
 export function reset(item=false){
  Object.assign(view,{x:item?.12:.49,y:item?-.30:-.7,zoom:1,dx:0,dy:0});turn=0;invalidate()
 }
 export function clear(){
  for(let [el,o] of slots){o.gone=true;o.model?.dispose()}
- slots.clear();dirty=true
+ slots.clear();invalidate()
 }
-export function remove(el){const o=slots.get(el);if(o){o.gone=true;o.model?.dispose();slots.delete(el);dirty=true}}
+export function remove(el){const o=slots.get(el);if(o){o.gone=true;o.model?.dispose();slots.delete(el);invalidate()}}
 export async function show(el,pack,key,get,mode='3d',variant=0,small=false){
  remove(el)
  if(!renderer){
@@ -231,20 +275,25 @@ export async function show(el,pack,key,get,mode='3d',variant=0,small=false){
  try{
   let model=await build(pack,key,get,mode,variant)
   if(o.gone){model.dispose();return}
-  o.model=model;dirty=true;if(!small)requestAnimationFrame(()=>requestAnimationFrame(invalidate))
+  o.model=model
   el.classList.toggle('empty',!model.drawn)
+  invalidate()
   return model
  }catch(e){if(!o.gone)el.classList.add('empty');console.error(e)}
 }
 function draw(time){
- requestAnimationFrame(draw)
- if(time-last<16)return
- const animate=view.spin||[...slots.values()].some(s=>s.model?.ticks.length)
- if(!dirty&&(!animate||time-last<32))return
- if(view.spin)turn+=Math.min(50,time-last)*.00075
- last=time;dirty=false
- if(canvas.clientWidth!==innerWidth||canvas.clientHeight!==innerHeight||canvas.width!==Math.floor(innerWidth*renderer.getPixelRatio()))renderer.setSize(innerWidth,innerHeight)
- renderer.setScissorTest(false);renderer.setClearColor(0x000000,0);renderer.clear();renderer.setScissorTest(true)
+ frameRequest=null
+ const spinning=view.spin&&canSpin
+ let repaint=dirty||spinning
+ if(!repaint){
+  for(const animation of visibleAnimations){
+   if(time>=animation.next&&animation.update(time))repaint=true
+  }
+  if(!repaint){schedule();return}
+ }
+ if(spinning&&lastSpin!==null)turn=(turn+Math.min(50,time-lastSpin)*.00075)%(2*Math.PI)
+ dirty=false;canSpin=false;visibleAnimations.length=0
+ renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true)
  for(const [el,o] of slots){
   const m=o.model;if(!m?.drawn||!el.isConnected)continue
   let {left:x,top:y,width:w,height:h}=el.getBoundingClientRect()
@@ -261,12 +310,31 @@ function draw(time){
   m.sun.intensity=2.1*view.light;m.ambient.intensity=1.58*view.light
   root.position.set(o.small?0:view.dx*span/h,o.small?0:-view.dy*span/h,0)
   camera.top=span/2;camera.bottom=-span/2;camera.left=-span*w/h/2;camera.right=-camera.left;camera.updateProjectionMatrix()
-  for(let tick of m.ticks)tick(time)
+  if(!locked&&!o.small)canSpin=true
+  for(const animation of m.ticks){
+   if(time>=animation.next)animation.update(time)
+   visibleAnimations.push(animation)
+  }
   renderer.render(scene,camera)
  }
+ lastSpin=view.spin&&canSpin?time:null
+ schedule()
 }
-window.addEventListener('resize',()=>{renderer?.setSize(innerWidth,innerHeight);invalidate()})
+window.addEventListener('resize',()=>{
+ if(!renderer)return
+ renderer.setSize(innerWidth,innerHeight)
+ invalidate()
+})
 document.addEventListener('scroll',invalidate,true)
-if(renderer){renderer.setSize(innerWidth,innerHeight);requestAnimationFrame(draw)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastSpin=null;invalidate()}})
+if(renderer){
+ renderer.setSize(innerWidth,innerHeight)
+ renderer.setClearColor(0x000000,0)
+ canvas.addEventListener('webglcontextrestored',()=>{
+  renderer.setClearColor(0x000000,0)
+  invalidate()
+ })
+ invalidate()
+}
 
 
