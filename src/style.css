@@ -262,6 +262,9 @@ kbd{font:11px Geist,sans-serif;position:absolute;right:9px;color:color-mix(in sr
 #menu{position:fixed;min-width:220px;padding:4px;border-radius:10px;max-height:85vh;overflow:auto;background:color-mix(in srgb,color-mix(in srgb,var(--ink) 6.8%,var(--bg)) 96.1%,transparent);backdrop-filter:blur(16px);animation:pop 135ms ease-out}
 #menu button{width:100%;justify-content:flex-start;gap:11px;font-size:12.5px;padding:0 10px;min-height:32px;border-radius:6px}
 #menu button:hover{background:rgb(var(--fg) / 0.071)}
+#menu button.danger{color:var(--danger,#e5484d)}
+#menu button.danger:hover:not(:disabled){background:color-mix(in srgb,var(--danger,#e5484d) 14%,transparent)}
+#menu button.danger:disabled{color:inherit}
 #menu svg{color:color-mix(in srgb,var(--ink) 75.2%,var(--bg))}
 hr{border:none;border-top:1px solid var(--line);margin:5px}
 dialog{padding:24px;width:470px;max-height:86vh;overflow:auto;border-radius:12px;background:color-mix(in srgb,var(--ink) 5.4%,var(--bg))}

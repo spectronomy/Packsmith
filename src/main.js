@@ -100,7 +100,7 @@ function confirmBox(title,body,ok){return modal(title,'<p>'+esc(body)+'</p>',ok)
 let menuContext={}
 function menu(anchor,items,context={}){
  const m=$('#menu');menuContext=context
- m.innerHTML=items.map(x=>!x?'<hr>':'<button data-a="'+x[0]+'" '+(x[4]?'disabled':'')+'>'+icon(x[1],15)+esc(x[2])+'<span class="space"></span><span class="small">'+esc(x[3]||'')+'</span></button>').join('')
+ m.innerHTML=items.map(x=>!x?'<hr>':'<button data-a="'+x[0]+'" '+(x[5]?'class="'+x[5]+'" ':'')+(x[4]?'disabled':'')+'>'+icon(x[1],15)+esc(x[2])+'<span class="space"></span><span class="small">'+esc(x[3]||'')+'</span></button>').join('')
  m.hidden=false
  let r=anchor.getBoundingClientRect?.()
  m.style.left=Math.max(4,Math.min(innerWidth-m.offsetWidth-5,r?.left??anchor.clientX))+'px'
@@ -537,12 +537,12 @@ async function exportPack(){
 }
 
 function packMenu(el,i){
- menu(el,[['primary','Star','Сделать основным','',i===0],['revealpack','FolderOpen','Показать в проводнике'],null,['remove','Trash2','Отключить пак','',i===0]],{i})
+ menu(el,[['primary','Star','Сделать основным','',i===0],['revealpack','FolderOpen','Показать в проводнике'],null,['remove','Trash2',i===0?'Основной пак нельзя удалить':'Удалить из проекта','',i===0,'danger']],{i})
 }
 function context(e){
  if(!key)return
- let off=!current
- menu(e,[['replace','ArrowLeftRight','Перенести текстуру','Enter',off],['fullreplace','Layers','С моделью и связями','',off],['restore','RotateCcw','Вернуть оригинал'],['paint','Brush','Рисовать'],null,['mode-3d','Box','Открыть в 3D'],['mode-2d','Image','Посмотреть PNG'],['fav','Star',favorites.has(key)?'Убрать из избранного':'В избранное'],null,['copy','Copy','Скопировать путь'],['reveal','FolderOpen','Показать в проводнике']])
+ let off=!current,card=e.target?.closest?.('[data-card]'),ci=card?+card.dataset.card:0
+ menu(e,[['replace','ArrowLeftRight','Перенести текстуру','Enter',off],['fullreplace','Layers','С моделью и связями','',off],['restore','RotateCcw','Вернуть оригинал'],['paint','Brush','Рисовать'],null,['mode-3d','Box','Открыть в 3D'],['mode-2d','Image','Посмотреть PNG'],['fav','Star',favorites.has(key)?'Убрать из избранного':'В избранное'],null,['copy','Copy','Скопировать путь'],['reveal','FolderOpen','Показать в проводнике'],...(ci>0?[null,['remove','Trash2','Убрать пак из сравнения','Del',false,'danger']]:[])],{i:ci})
 }
 const addActions=[['online','Globe','Найти на Modrinth'],['curse','CloudDownload','Скачать с CurseForge'],['downloads','Download','Мои загрузки'],null,['zip','FileArchive','Добавить ZIP','Ctrl+O'],['folder','FolderPlus','Добавить папку'],['local','Package','Из .minecraft']]
 async function act(a,b){
@@ -597,9 +597,10 @@ async function act(a,b){
   draft={};packs.unshift(...packs.splice(i,1));current=0;undo=[];redo=[];edits={};refresh(true);auto();break
  }
  case 'remove':{
-  let i=menuContext.i,id=packs[i].id
-  if([...undo,...redo].some(step=>step.patch.some(x=>x.includes(id)))){toast('Пак используется в истории проекта');return}
-  packs.splice(i,1);current=0;refresh(true);auto();rpc('release',{id});break
+  let i=menuContext.i;if(!(i>0)||!packs[i])break
+  let id=packs[i].id
+  if([...undo,...redo].some(step=>step.patch.some(x=>x.includes(id)))){toast('Из этого пака уже перенесены файлы. Отмените эти замены (Ctrl+Z), затем удалите пак');return}
+  const gone=clean(packs[i].name);packs.splice(i,1);current=0;refresh(true);auto();rpc('release',{id});toast('Пак «'+gone+'» убран из проекта');break
  }
  case 'revealpack':rpc('reveal',{id:packs[menuContext.i].id});break
  case 'reveal':rpc('reveal',{id:(get(source(),key,false)||source()).id,key});break
@@ -692,6 +693,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='F11'){e.preventDefault();act('full');return}
  if(e.target.matches('input,textarea')&&!['KeyE','KeyS','KeyO','KeyF'].some(code=>e.ctrlKey&&code===e.code))return
  if(e.target.matches('select')&&!e.ctrlKey)return
+ if(e.key==='Delete'&&!e.ctrlKey&&current>0){menuContext={i:current};act('remove');return}
  const action=e.ctrlKey?{KeyS:'save',KeyO:'zip',KeyZ:'undo',KeyY:'redo',KeyE:'export'}[e.code]:{KeyF:'reset',Enter:'replace'}[e.code]
  if(action){e.preventDefault();act(action)}
  if(e.ctrlKey&&e.code==='KeyF'){e.preventDefault();let field=packs.length?query:$('#localq');field.focus();field.select()}
