@@ -109,28 +109,28 @@ function readEditor(el){
  if(parts.at(-1)?.text==='\n'&&el.lastChild?.nodeName==='BR')parts.pop()
  return component(parts)
 }
-export function buildExport(pack,draft,info,game,icon,esc,options,dirty,mixed){
+export function buildExport(pack,draft,info,game,icon,esc,options,dirty,mixed,form=null){
  const original=pack.json('pack.mcmeta')?.pack?.description
  const value=draft.description??original??''
  const formats=new Map()
  for(const v of info.versions)if(info.formats[v])formats.set(v,info.formats[v])
- const choices=[['',tr("Исходный")+(pack.format?' · '+pack.format:'')],...[...formats].map(([v,f])=>[v,'Java '+v+' · '+f]),['manual',tr("Ввести номер…")]]
+ const choices=form?.choices||[['',tr("Исходный")+(pack.format?' · '+pack.format:'')],...[...formats].map(([v,f])=>[v,'Java '+v+' · '+f]),['manual',tr("Ввести номер…")]]
  const tool=(cmd,ic,title)=>'<button type="button" class="fmt" data-fmt="'+cmd+'" title="'+title+'" aria-label="'+title+'">'+icon(ic,16)+'</button>'
  const colorNames=[tr("Чёрный"),tr("Тёмно-синий"),tr("Тёмно-зелёный"),tr("Бирюзовый"),tr("Тёмно-красный"),tr("Фиолетовый"),tr("Золотой"),tr("Серый"),tr("Тёмно-серый"),tr("Синий"),tr("Зелёный"),tr("Голубой"),tr("Красный"),tr("Розовый"),tr("Жёлтый"),tr("Белый")]
- return '<div id="exportBody">'+
+ return '<div id="exportBody" class="'+(form?'packForm':'')+'">'+
  '<div class="packPreview"><div id="iconPreview"></div><div class="space"><strong id="namePreview"></strong><div id="descPreview"></div></div></div>'+
  ('<div class="exportRow"><label class="space">'+tr("Имя пака")+'<input id="outname" maxlength="130" value="')+esc(draft.name??'Packsmith Custom')+'"></label><button data-a="icon" class="soft">'+icon('Image')+(' '+tr("Иконка PNG")+'</button></div>')+
- ('<div class="fieldTitle">'+tr("Описание")+'<span class="space"></span><button id="resetDesc">'+tr("Как в основном паке")+'</button></div>')+
+ ('<div class="fieldTitle">'+tr("Описание")+'<span class="space"></span><button id="resetDesc">'+(form?.create?tr("Очистить"):tr("Как в основном паке"))+'</button></div>')+
  '<div class="rich"><div class="formatBar">'+tool('bold','Bold',tr("Жирный · Ctrl+B"))+tool('italic','Italic',tr("Курсив · Ctrl+I"))+tool('underline','Underline',tr("Подчеркнуть · Ctrl+U"))+tool('strikeThrough','Strikethrough',tr("Зачеркнуть"))+'<i class="line"></i>'+tool('removeFormat','RemoveFormatting',tr("Убрать оформление"))+('<div class="space"></div><label class="customColor" title="'+tr("Свой цвет")+'">')+icon('Palette')+('<input type="color" id="rgb" aria-label="'+tr("Свой цвет")+'" value="#ffaa00"></label></div>')+
  '<div class="swatches">'+Object.values(palette).map((c,i)=>'<button data-ink="'+c+'" style="--ink-sample:'+c+'" aria-label="'+colorNames[i]+'" title="'+colorNames[i]+'"></button>').join('')+'</div>'+
  ('<div id="desc" role="textbox" aria-multiline="true" aria-label="'+tr("Описание пака")+'" contenteditable="true" spellcheck="false">')+html(value,esc)+'</div></div>'+
  '<div id="textHint"></div>'+
- ('<div class="exportRow"><div class="space">'+tr("Сохранить как")+'<select id="outmode" aria-label="'+tr("Способ экспорта")+'"><option value="zip">'+tr("Новый ZIP")+'</option><option value="folder">'+tr("Новая папка")+'</option>')+(/\.zip$/i.test(pack.path)?('<option value="write">'+tr("Обновить ZIP с копией")+'</option>'):'')+'</select></div>'+
- ('<div class="space">'+tr("Формат ресурсов")+'<select id="packFormat" aria-label="'+tr("Формат ресурсов")+'">')+choices.map(([v,t])=>'<option value="'+esc(v)+'" '+(draft.target===v?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div>'+
+ '<div class="exportRow">'+(form?.starter||'')+('<div class="space outModeField">'+tr("Сохранить как")+'<select id="outmode" aria-label="'+tr("Способ экспорта")+'"><option value="zip">'+tr("Новый ZIP")+'</option><option value="folder">'+tr("Новая папка")+'</option>')+(/\.zip$/i.test(pack.path)?('<option value="write">'+tr("Обновить ZIP с копией")+'</option>'):'')+'</select></div>'+
+ ('<div class="space">'+(form?tr("Версия Minecraft"):tr("Формат ресурсов"))+'<select id="packFormat" aria-label="'+tr("Формат ресурсов")+'">')+choices.map(([v,t])=>'<option value="'+esc(v)+'" '+(draft.target===v?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div>'+
  ('<input hidden id="customFormat" aria-label="'+tr("Номер формата")+'" type="number" min="1" max="99999" value="')+esc(draft.format||game?.format||pack.format||15)+'"></div>'+
- ('<div class="warn" id="formatNote"></div><div class="exportMeta"><span>'+tr("Изменено файлов ·")+' ')+dirty+'</span><span class="space"></span><button data-a="online">'+icon('Download',14)+(' '+tr("Добавить из интернета")+'</button></div></div>')
+ (form?.foot||'')+('<div class="warn" id="formatNote"></div><div class="exportMeta"><span>'+tr("Изменено файлов ·")+' ')+dirty+'</span><span class="space"></span><button data-a="online">'+icon('Download',14)+(' '+tr("Добавить из интернета")+'</button></div></div>')
 }
-export function mountEditor(dlg,pack,draft,info,esc,mixed){
+export function mountEditor(dlg,pack,draft,info,esc,mixed,form=null){
  const $=s=>dlg.querySelector(s),el=$('#desc'),field=$('#outname')
  const original=pack.json('pack.mcmeta')?.pack?.description
  let range=null,changed=draft.description!==undefined
@@ -157,7 +157,7 @@ export function mountEditor(dlg,pack,draft,info,esc,mixed){
   $('#textHint').textContent=$('#descPreview').scrollHeight>$('#descPreview').clientHeight+1?tr("В списке игры часть текста может не поместиться."):''
   const mode=$('#packFormat').value
   $('#customFormat').hidden=mode!=='manual'
-  $('#formatNote').textContent=mode?tr("Изменится только pack.mcmeta. Пути и модели остаются прежними."):mixed?tr("У источников разные форматы. Проверьте результат в игре."):''
+  $('#formatNote').textContent=form?form.note(mode):mode?tr("Изменится только pack.mcmeta. Пути и модели остаются прежними."):mixed?tr("У источников разные форматы. Проверьте результат в игре."):''
   $('[data-a=ok]').disabled=!field.value.trim()||mode==='manual'&&(!$('#customFormat').value||!$('#customFormat').checkValidity())
  }
  function styleState(){
@@ -178,9 +178,9 @@ export function mountEditor(dlg,pack,draft,info,esc,mixed){
  field.oninput=$('#packFormat').onchange=$('#customFormat').oninput=update
  if(draft.mode==='folder')$('#outmode').value='folder'
  showIcon();update()
- return {showIcon,command,read(){
+ return {showIcon,command,setIcon(image){draft.icon=image;showIcon()},read(){
   const target=$('#packFormat').value
-  return {name:field.value.trim(),description:changed?readEditor(el):undefined,icon:draft.icon||null,mode:$('#outmode').value,target,format:target==='manual'?Number($('#customFormat').value):info.formats[target]||0}
+  return {name:field.value.trim(),description:changed?readEditor(el):undefined,icon:draft.icon||null,mode:form?draft.mode||'zip':$('#outmode').value,target,format:target==='manual'?Number($('#customFormat').value):info.formats[target]||0}
  }}
 }
 

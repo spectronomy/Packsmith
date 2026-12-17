@@ -1,6 +1,16 @@
 import {tr,onLanguage} from './i18n.js'
 let updates
 onLanguage(()=>{updates=[
+ ['0.7.0',tr("Свои паки и перенос"),[
+  ['Layers',tr("Перенос целого пака"),tr("Нажмите ПКМ на источник или перетащите его на основной пак. Выберите категории и проверьте замены перед переносом.")],
+  ['FilePlus',tr("Пак с нуля"),tr("Задайте версию, папку, описание и иконку. Новый пак откроется отдельно, а настройки останутся в свойствах проекта.")],
+  ['Brush',tr("Свои ресурсы"),tr("Создавайте текстуры, модели и папки или добавляйте PNG через «+» над списком паков.")],
+  ['Copy',tr("Меню для текста"),tr("Копируйте и вставляйте текст по правому клику.")],
+  ['Download',tr("Обновления"),tr("Список изменений теперь виден прямо в настройках.")]
+ ]],
+ ['0.6.2',tr("Меню для текста"),[
+  ['ClipboardPaste',tr("Правка"),tr("Нажмите правой кнопкой в поле поиска, описании пака или редакторе JSON, чтобы скопировать, вырезать или вставить текст. Здесь же можно отменить правку и выделить всё.")]
+ ]],
  ['0.6.1',tr("Английский язык"),[
   ['Globe',tr("Язык интерфейса"),tr("Язык можно изменить в настройках внешнего вида. Выбор сохраняется между запусками.")]
  ]],
@@ -39,6 +49,28 @@ onLanguage(()=>{updates=[
  ['0.4.2',tr("Версии Java"),[['CloudDownload',tr("Загрузка клиента"),tr("Клиенты Minecraft можно скачивать из списка версий.")]]],
  ['0.4.1',tr("Темы"),[['Palette',tr("Выбор оформления"),tr("В настройках появились обновлённые образцы тем.")]]]
 ]})
+// Release notes may contain bilingual Markdown from GitHub. Render text only.
+export function releaseLines(notes,lang){
+ const lines=(notes||'').split(/\r?\n/)
+ let section=''
+ const result=[]
+ for(const raw of lines){
+  if(/^#/.test(raw)){
+   section=/что нового|изменения|русский/i.test(raw)?'ru':/what.s new|english/i.test(raw)?'en':/^#+\s*(windows|downloads|скачать)/i.test(raw)?'skip':''
+   continue
+  }
+  if(section&&section!==lang)continue
+  const line=raw.replace(/^[-*\s]+/,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*|\x60/g,'').trim()
+  if(line)result.push(line)
+ }
+ return result
+}
+export function latestNotes(esc,icon,version,notes,lang){
+ const items=updates.find(row=>row[0]===version)?.[2]
+ const rows=items||releaseLines(notes,lang).map(line=>['Check',line,''])
+ if(!rows.length)return ''
+ return '<ul class="releaseNotes">'+rows.map(([ic,label,desc])=>'<li>'+icon(ic,17)+'<div><strong>'+esc(label)+'</strong>'+(desc?'<p>'+esc(desc)+'</p>':'')+'</div></li>').join('')+'</ul>'
+}
 export function changelog(esc,info,icon){
  return '<div class="changes">'+updates.map(([version,title,items])=>{
   const installed=info.app===version
@@ -50,6 +82,6 @@ export function changelog(esc,info,icon){
 export function welcome({esc,btn,icon,info,p}){
  const recent=(info.recent||[]).map((path,i)=>'<button data-a="recent" data-n="'+i+'">'+icon('FolderOpen',18)+'<span class="space ellipsis">'+esc(path.split('\\').pop().replace(/\.packsmith$/i,''))+'<small class="ellipsis">'+esc(path)+'</small></span>'+icon('ChevronRight',14)+'</button>').join('')
  const resume=p||info.last?'<button data-a="'+(p?'build':'resume')+'" class="continue">'+icon('History',19)+'<span class="space ellipsis">'+(p?tr("Вернуться в проект"):tr("Продолжить работу"))+'<small class="ellipsis">'+esc(p?.name||info.lastName||tr("Последнее автосохранение"))+'</small></span>'+icon('ArrowRight')+'</button>':''
- return ('<div class="welcome"><div><h2>'+tr("Проекты")+'</h2>')+resume+'<div class="recents">'+recent+'</div><div class="welcomeLinks">'+btn('load','FolderOpen',tr("Открыть проект"),'','soft')+btn('template','FilePlus',tr("Новый из шаблона"))+'</div></div>'+
- '<div class="releaseLink"><div class="flex">'+icon('BookOpen')+'<b>Packsmith <span class="releaseVersion">'+esc(info.app)+'</span></b></div><h2>'+updates[0][1]+('</h2><p>'+tr("Переключайтесь между русским и английским без перезапуска.")+'</p>')+btn('changes','History',tr("Журнал изменений"))+'</div></div>'
+ return ('<div class="welcome"><div><h2>'+tr("Проекты")+'</h2>')+resume+'<div class="recents">'+recent+'</div><div class="welcomeLinks">'+btn('load','FolderOpen',tr("Открыть проект"),'','soft')+btn('template','FilePlus',tr("Создать ресурс-пак"))+'</div></div>'+
+ '<div class="releaseLink"><div class="flex">'+icon('BookOpen')+'<b>Packsmith <span class="releaseVersion">'+esc(info.app)+'</span></b></div><h2>'+updates[0][1]+('</h2><p>'+tr("Создайте свой пак или перенесите в него целый источник.")+'</p>')+btn('changes','History',tr("Журнал изменений"))+'</div></div>'
 }

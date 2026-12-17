@@ -106,7 +106,9 @@ sealed class Pack : IDisposable {
 }
 
 static class Writer{
- public static void Export(string dest,Pack main,Dictionary<string,Pack> packs,Dictionary<string,string> changes,string paintDir,bool folder,string meta,string icon,bool backup,bool overwrite=true){
+ public static void Export(string dest,Pack main,Dictionary<string,Pack> packs,Dictionary<string,string> changes,string paintDir,bool folder,string meta,string icon,bool backup,bool overwrite=true,string[] folders=null){
+  folders??=[];
+  if(folders.Any(d=>d==null||!d.StartsWith("assets/")||!d.EndsWith('/')||!Pack.Safe(d[..^1])))throw new IOException(Ui.T("Недопустимый путь папки","Invalid folder path"));
   var sources=main.files.Keys.ToDictionary(k=>k,k=>main);
   var painted=new Dictionary<string,string>();
   foreach(var (k,id) in changes){
@@ -137,6 +139,7 @@ static class Writer{
   try{
    if(folder){
     Directory.CreateDirectory(tmp);
+    foreach(var dir in folders)Directory.CreateDirectory(Path.Combine(tmp,dir));
     foreach(var k in sources.Keys){
      var f=Path.Combine(tmp,k);Directory.CreateDirectory(Path.GetDirectoryName(f));
      using var output=new FileStream(f,FileMode.CreateNew);
@@ -145,6 +148,7 @@ static class Writer{
     Directory.Move(tmp,dest);
    }else{
     using(var z=ZipFile.Open(tmp,ZipArchiveMode.Create)){
+     foreach(var dir in folders.Distinct())z.CreateEntry(dir);
      foreach(var k in sources.Keys){
       using var output=z.CreateEntry(k,CompressionLevel.Fastest).Open();Write(k,output);
      }

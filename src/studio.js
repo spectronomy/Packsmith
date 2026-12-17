@@ -131,7 +131,9 @@ export function createStudio(api){
   open(type,{file})
  }
  async function palette(){
-  const list=state().packs.length?commands:commands.slice(0,9)
+  const list=state().packs.length?[...commands,['properties','Settings',tr("Свойства проекта")],['texture','Brush',tr("Новая текстура")],['model','FileJson',tr("Новая модель")],['dir','FolderPlus',tr("Новая папка")],['importPNG','Image',tr("Импорт PNG")]]:commands.slice(0,9)
+  list.push(['template','FilePlus',tr("Создать ресурс-пак")])
+  if(state().current>0)list.push(['mergeCurrent','Layers',tr("Перенести пак в основной…")])
   let result
   await modal(tr("Команды"),('<div class="palette"><input id="commandQuery" autofocus placeholder="'+tr("Найти команду…")+'"><div></div></div>'),tr("Закрыть"),'',()=>{
    const q=$('#commandQuery'),inner=$('.palette div')

@@ -1,7 +1,10 @@
+import {mergeDialog} from './packMerge.js'
+import {newAsset,safeAssetPath} from './newAssets.js'
 import {tr,onLanguage,locale,setLanguage,bindShell} from './i18n.js'
 import {planTransfer} from './transfer.js'
 import {folderIndex,visibleGroup,serializeProject,sessionSave} from './workspace.js'
 import {themes,fonts,defaults,preference,applyPalette,themeOptions} from './appearance.js'
+import {setupTextMenu} from './textMenu.js'
 import {setupPickers} from './picker'
 import {createCatalog} from './catalog'
 import {buildExport,mountEditor,metadata} from './description'
@@ -9,15 +12,15 @@ import {Brush,Eraser,PaintBucket,Pipette,Pencil,ZoomIn,ZoomOut,Bold,Italic,Under
 import {prep,lookup,resolve,describe,short,textureKey,filesFor,generated,subcategory,subcategories,numberedGroups} from './models'
 import {show,view,clear,remove,reset,invalidate,bitmap,player} from './render'
 import {createStudio} from './studio'
-import {welcome,changelog} from './welcome'
+import {welcome,changelog,releaseLines,latestNotes} from './welcome'
 import {isCode} from './audit'
 import {pickFace,cameraState,setCamera} from './render'
-import {House,Network,AlertCircle,ArrowUp,ArrowDown,Columns2} from 'lucide'
+import {Scissors,ClipboardPaste,SquareDashed,House,Network,AlertCircle,ArrowUp,ArrowDown,Columns2} from 'lucide'
 import {glyphs,ttf} from './mcfont'
 import {pixel,brands} from './pixelicons'
 import {EditorView} from '@codemirror/view'
 bindShell(document.body)
-const icons={House,Network,AlertCircle,ArrowUp,ArrowDown,Columns2,Sparkles,RefreshCw,Brush,Eraser,PaintBucket,Pipette,Pencil,ZoomIn,ZoomOut,Settings,Bold,Italic,Underline,Strikethrough,RemoveFormatting,ChevronLeft,Globe,CloudDownload,List,Folder,ChevronRight,CheckCircle2,Box,Boxes,FilePlus,FolderOpen,FolderPlus,FileArchive,Save,Undo2,Redo2,Download,Star,Plus,Search,SlidersHorizontal,MoreHorizontal,Image,LayoutGrid,Hand,Grid3X3,RotateCcw,Expand,Sun,Play,Pause,Check,ArrowLeftRight,ChevronDown,PanelLeft,PanelRight,Copy,Clock3,History,Trash2,Package,Square,Layers,Eye,FileJson,MousePointer2,ArrowRight,Monitor,BookOpen,Info,X,Focus,Pin,Palette}
+const icons={Scissors,ClipboardPaste,SquareDashed,House,Network,AlertCircle,ArrowUp,ArrowDown,Columns2,Sparkles,RefreshCw,Brush,Eraser,PaintBucket,Pipette,Pencil,ZoomIn,ZoomOut,Settings,Bold,Italic,Underline,Strikethrough,RemoveFormatting,ChevronLeft,Globe,CloudDownload,List,Folder,ChevronRight,CheckCircle2,Box,Boxes,FilePlus,FolderOpen,FolderPlus,FileArchive,Save,Undo2,Redo2,Download,Star,Plus,Search,SlidersHorizontal,MoreHorizontal,Image,LayoutGrid,Hand,Grid3X3,RotateCcw,Expand,Sun,Play,Pause,Check,ArrowLeftRight,ChevronDown,PanelLeft,PanelRight,Copy,Clock3,History,Trash2,Package,Square,Layers,Eye,FileJson,MousePointer2,ArrowRight,Monitor,BookOpen,Info,X,Focus,Pin,Palette}
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)]
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 // pixel icons are 2-unit blocks on a 24 grid: one block is drawn as big as one pixel of the Minecraft font
@@ -49,6 +52,9 @@ let prefs
 onLanguage(()=>{prefs={
  icons:[tr("Внешний вид"),tr("Иконки"),{line:tr("Обычные"),pixel:tr("Пиксельные")},'line'],
  glow:[tr("Внешний вид"),tr("Кнопки Modrinth и CurseForge"),{on:tr("В цветах сервисов"),off:tr("Как остальные")},'on'],
+ textureSize:[tr("Каталог"),tr("Размер новых текстур"),{16:'16 px',32:'32 px',64:'64 px',128:'128 px'},'16'],
+ mergeMode:[tr("Каталог"),tr("Перенос целого пака"),{both:tr("Добавить и заменить"),add:tr("Только новые"),replace:tr("Только замены")},'both'],
+ keepEdits:[tr("Каталог"),tr("Мои правки при переносе"),{on:tr("Защитить"),off:tr("Разрешить замену")},'on'],
  packOnly:[tr("Каталог"),tr("При выборе пака-источника"),{on:tr("Только его ресурсы"),off:tr("Весь каталог")},'on'],
  groups:[tr("Каталог"),tr("Номерные файлы (bow_pulling_0, _1, _2…)"),{on:tr("Одной группой"),off:tr("Отдельно")},'on'],
  subcats:[tr("Каталог"),tr("Подкатегории ванильных ресурсов"),{on:tr("Показывать"),off:tr("Скрыть")},'on'],
@@ -165,9 +171,10 @@ async function wait(msg,fn){
 }
 applyLook()
 const dlg=$('dialog')
+const textMenu=setupTextMenu({icon,rpc,toast})
 const syncPicker=setupPickers()
 const online=createCatalog({rpc,esc,icon,options,channel})
-let draft={},editor=null
+let draft={},editor=null,metaEditor=null,folders=[]
 
 function modal(title,html,ok=tr("Готово"),cancel=tr("Отмена"),onopen){
  if(dlg.open)dlg.close()
@@ -349,7 +356,6 @@ async function importPacks(op,files){
    let v=[closest,'1.21.5','1.20.1',info.versions[0]].find(v=>info.versions.includes(v));if(v)await setGame(v)
   }
   if(first){resetBrowser();$('#list').scrollTop=0}
-  if(first&&op==='template'){templateCategory=files;category.value=files;draft={name:tr("Мой ресурс-пак")}}
   if(first)current=Math.min(1,packs.length-1);else if(current===0&&packs.length>1)current=packs.length-1
   if(op==='fromDownloads'&&payload.results.length)current=packs.findIndex(p=>p.id===payload.results[0].id)
   refresh(true);auto()
@@ -358,12 +364,14 @@ async function importPacks(op,files){
 function project(){return serializeProject(park())}
 // project tabs: every open project keeps its own packs, edits and history; the live one sits in the globals
 let spaces=[{}],space=0
-const blank=()=>({packs:[],game,ru,en,edits:{},undo:[],redo:[],favorites:new Set(),current:0,key:'',draft:{},templateCategory:'',mode:'3d',variant:0,session:null})
-const projectName=()=>clean(main()?.name)||tr("Новый проект")
-function park(){return {packs,game,ru,en,edits,undo,redo,favorites,current,key,draft,templateCategory,mode,variant,session:packs.length?studio.session():null,name:projectName()}}
+const blank=()=>({packs:[],folders:[],game,ru,en,edits:{},undo:[],redo:[],favorites:new Set(),current:0,key:'',draft:{},templateCategory:'',mode:'3d',variant:0,session:null})
+const projectName=()=>draft.name||clean(main()?.name)||tr("Новый проект")
+function park(){return {packs,folders,game,ru,en,edits,undo,redo,favorites,current,key,draft,templateCategory,mode,variant,session:packs.length?studio.session():null,name:projectName()}}
 function unpark(w){
- ;({packs,game,ru,en,edits,undo,redo,favorites,current,key,draft,templateCategory,mode,variant}=w)
+ ;({packs,folders,game,ru,en,edits,undo,redo,favorites,current,key,draft,templateCategory,mode,variant}=w)
  clearTimeout(debounce);resetBrowser();selected.clear();resolution=0;query.value='';filter.value=category.value='all'
+ // The studio lays out the new tab before its filters are restored. Do not draw the previous project's rows.
+ filtered=[];matched=[];groups.clear();groupMembers.clear()
  studio.reset(w.session)
  if(packs.length&&studio.active){index();studio.resume()}else if(packs.length)refresh(true);else{refresh();home()}
  header();studio.bar()
@@ -437,7 +445,7 @@ async function loadProject(op,path){
    clients.set(v,{game:g,ru:lang,en:g?.json('assets/minecraft/lang/en_us.json')||{}})
   }
   await loadGenerated([...Object.entries(s.edits||{}),...(s.undo||[]).concat(s.redo||[]).flatMap(a=>a.patch).flatMap(([k,f,t])=>[[k,f],[k,t]])])
-  restored.push({...blank(),...clients.get(v),packs:list,name:clean(list[0]?.name)||tr("Новый проект"),session:s.session,templateCategory:s.templateCategory||'',
+  restored.push({...blank(),...clients.get(v),packs:list,folders:Array.isArray(s.folders)?s.folders.filter(d=>typeof d==='string'&&d.endsWith('/')&&safeAssetPath(d.slice(0,-1))):[],name:s.draft?.name||clean(list[0]?.name)||tr("Новый проект"),session:s.session,templateCategory:s.templateCategory||'',
    draft:s.draft||{},key:String(s.key||''),current:list[+s.current]?+s.current:0,edits:s.edits||{},undo:s.undo||[],redo:s.redo||[],favorites:new Set(s.favorites)})
  }
  const old=[game,...packs].filter(Boolean)
@@ -487,7 +495,10 @@ function refresh(reindex=false){
  applyFilter(false);renderPacks();renderScene()
 }
 function renderPacks(){
- $('#packs').innerHTML=packs.map((p,i)=>'<div class="pack '+(i===current?'active':'')+'" data-pack="'+i+'" title="'+esc(p.path)+'">'+(p.image('pack.png')?'<img class="mini" src="'+p.image('pack.png')+'">':'<div class="mini">'+icon('Package',21)+'</div>')+'<div class="ellipsis space"><div class="ellipsis">'+esc(clean(p.name))+'</div><small>'+(i?tr("Источник"):tr("Основной"))+'<span class="format"> · '+(p.format?(tr("Формат")+' ')+p.format:tr("Без формата"))+'</span></small></div>'+btn('packmenu','MoreHorizontal','',tr("Действия"))+'</div>').join('')
+ const baseIcon=draft.icon?'data:image/png;base64,'+esc(draft.icon):main()?.image('pack.png')
+ const packIcon=(p,i)=>i?p.image('pack.png'):baseIcon
+ const packFormat=(p,i)=>!i&&draft.format?draft.format:p.format
+ $('#packs').innerHTML=packs.map((p,i)=>'<div class="pack '+(i===current?'active':'')+'" draggable="'+(i>0)+'" data-pack="'+i+'" title="'+esc(p.path)+'">'+(packIcon(p,i)?'<img class="mini" src="'+packIcon(p,i)+'">':'<div class="mini">'+icon('Package',21)+'</div>')+'<div class="ellipsis space"><div class="ellipsis">'+esc(i?clean(p.name):projectName())+'</div><small>'+(i?tr("Источник"):tr("Основной"))+'<span class="format"> · '+(packFormat(p,i)?(tr("Формат")+' ')+esc(packFormat(p,i)):tr("Без формата"))+'</span></small></div>'+btn('packmenu','MoreHorizontal','',tr("Действия"))+'</div>').join('')
 }
 function applyFilter(first=true){
  syncPicker(category);syncPicker(filter)
@@ -525,7 +536,7 @@ function applyFilter(first=true){
   const v=names.get(k).sub||'other';count[v]=(count[v]||0)+1
  }
  const subset=subOn&&sub!=='all'?candidates.filter(k=>(names.get(k).sub||'other')===sub):candidates
- if(folderView)folderRoot=folderIndex(subset)
+ if(folderView)folderRoot=folderIndex(subset,!scopePack||scopePack===main()?folders:[])
  matched=folder?subset.filter(k=>k.startsWith(folder)):subset
  filtered=matched
  groups=pref('groups')==='on'?numberedGroups(filtered):new Map()
@@ -713,7 +724,11 @@ function renderScene(){
   return
  }
  $('#big').classList.remove('empty')
- if(!key){$('#hint').textContent=tr("Выберите ресурс в каталоге");return}
+ if(!key){
+  $('#hint').textContent=tr("Выберите ресурс в каталоге")
+  $('#cards').innerHTML=btn('texture','Brush',tr("Новая текстура"),'','soft')+btn('importPNG','Image',tr("Импорт PNG"),'','soft')+btn('add','Plus',tr("Добавить пак"),'','soft')
+  return
+ }
  $('#label').innerHTML='<b class="ellipsis">'+esc(name(key))+'</b><small class="ellipsis">'+esc(clean(source().name))+'<span class="slash">/</span>'+esc(short(key))+'</small>'
  $('#hint').innerHTML=('<span>'+tr("ЛКМ")+'</span> '+tr("Вращение")+' <span>'+tr("СКМ")+'</span> '+tr("Сдвиг")+' <span>'+tr("Колесо")+'</span> '+tr("Масштаб"))
  $('#axis').innerHTML='<svg width="61" height="55" viewBox="0 0 61 55"><g stroke-width="1.5"><path d="M29 32V12" stroke="#75c799"/><path d="M29 32 49 40" stroke="#ef767a"/><path d="M29 32 11 41" stroke="#72acff"/></g><g font-size="10" font-weight="600"><text x="25" y="10" fill="#75c799">Y</text><text x="51" y="46" fill="#ef767a">X</text><text x="2" y="47" fill="#72acff">Z</text></g></svg>'
@@ -734,6 +749,7 @@ function renderScene(){
 }
 // Older projects store display strings only. Keep those intact, including custom names.
 function historyLabel(action){
+ if(action.merge)return tr("Перенос пака")
  if(action.sourceName!=null&&Array.isArray(action.keys))return action.keys.length===1?name(action.keys[0]):tr("Выбрано ресурсов —")+' '+action.keys.length
  return action.labelKey?tr(action.labelKey):action.label
 }
@@ -750,7 +766,7 @@ function commit(changes,keys,label,note,extra={}){
   let from=Object.hasOwn(edits,k)?edits[k]:''
   if(from!==to)patch.push([k,from,to])
  }
- if(!patch.length&&!extra.base&&!extra.drafts){toast(tr("Изменений нет"));studio.bar();return}
+ if(!patch.length&&!extra.base&&!extra.drafts&&!extra.folders){toast(tr("Изменений нет"));studio.bar();return}
  let action={patch,keys,label,labelKey,note,...extra};undo.push(action);redo=[];apply(action,2)
 }
 function apply(action,idx){
@@ -761,6 +777,7 @@ function apply(action,idx){
   ;[packs[0],packs[pos]]=[packs[pos],packs[0]];current=0
  }
  if(action.drafts)draft=action.drafts[idx-1]
+ if(action.folders){folders=action.folders[idx-1];if(idx===1&&!folders.includes(folder))folder=''}
  contentRevision++
  for(let a of action.patch){if(a[idx]==='')delete edits[a[0]];else edits[a[0]]=a[idx]}
  refresh(!!action.base||action.patch.some(([k,from,to])=>!names.has(k)&&edits[k]||!edits[k]&&!packs.some(p=>p.index.has(k))));auto();toast((idx===1?(tr("Отмена —")+' '):'')+historyLabel(action))
@@ -895,7 +912,7 @@ async function exportPack(){
  if(studio.dirty&&!await confirmBox(tr("Есть черновики"),tr("Неприменённые правки останутся во вкладках и не попадут в экспорт."),tr("Продолжить")))return
  if(!await studio.tools.preflight())return
  const previous=draft
- draft={...draft}
+ draft={name:projectName(),...draft}
  const mixed=packs.some(p=>p.format!==main().format)
  let ok=await modal(tr("Экспорт ресурс-пака"),buildExport(main(),draft,info,game,icon,esc,options,dirtyCount(),mixed),tr("Экспорт"),tr("Отмена"),()=>{
   editor=mountEditor(dlg,main(),draft,info,esc,mixed)
@@ -907,15 +924,121 @@ async function exportPack(){
   return exportPack()
  }
  if(!ok){draft=previous;return}
- auto()
+ renderPacks();studio.bar();auto()
  const meta=exportMetadata(draft)
  const remaining=draft.mode==='write'&&spaces.length>1?sessionSave(spaces.filter((_,i)=>i!==space),0):null
- let path=await wait(tr("Собираю ресурс-пак…"),()=>rpc('export',{remaining,name:draft.name,mode:draft.mode,main:main().id,changes:edits,icon:draft.icon,meta}))
+ let path=await wait(tr("Собираю ресурс-пак…"),()=>rpc('export',{remaining,folders,name:draft.name,mode:draft.mode,main:main().id,changes:edits,icon:draft.icon,meta}))
  if(path)toast((tr("Готово —")+' ')+path,9500)
 }
 
+function assetActions(){
+ return [['texture','Brush',tr("Новая текстура")],['importPNG','Image',tr("Импорт PNG")],['model','FileJson',tr("Новая модель")],['dir','FolderPlus',tr("Новая папка")]]
+}
+async function createAsset(type,dir=folder){
+ if(!main())return
+ const item=await newAsset({type,edits,size:pref('textureSize'),folder:dir,key,dlg,esc,icon,options,rpc,modal,base:main(),get,folders})
+ if(!item)return
+ const {path,id}=item
+ if(type==='dir'){
+  if(studio.special)studio.open('view')
+  current=0;resetBrowser({folderView:true,folder:path})
+  let part=''
+  for(const name of path.split('/').filter(Boolean)){part+=name+'/';expanded.add(part)}
+  selected.clear();query.value='';category.value=filter.value='all';resolution=0
+  commit({},[],"Новая папка",path,{folders:[folders,[...folders,path]]})
+  renderTree(true)
+ }else{
+  const labels={texture:"Новая текстура",model:"Новая модель",importPNG:"Импорт PNG"}
+  commit({[path]:id},[path],labels[type],short(path))
+  if(type==='importPNG')studio.go(path,main())
+  else studio.open(type==='model'?'json':'paint',{key:path,file:path,id:main().id})
+ }
+}
+async function mergePack(p){
+ if(!p||p===main()||!packs.includes(p)||dlg.open||busy)return
+ const changes=await mergeDialog({source:p,base:main(),baseName:projectName(),get,edits,dlg,modal,esc,icon,options,mode:pref('mergeMode'),keep:pref('keepEdits')==='on'})
+ if(!changes)return
+ const keys=Object.keys(changes)
+ commit(changes,keys,"Перенос пака",clean(p.name),{sourceName:clean(p.name),fileCount:keys.length,merge:true})
+}
+async function packForm(create){
+ if(!create&&!main())return
+ const pack=create?{format:15,path:'',json:()=>null,image:()=>''}:main()
+ const data=create?{name:tr("Мой ресурс-пак"),target:game?.name||info.versions[0]||'manual',format:game?.format||15}:{...draft,name:projectName()}
+ const versions=clientList()
+ const choices=[...(create?[]:[['',tr("Исходный")+' · '+pack.format]]),...versions.map(([v,label])=>[v,'Java '+label]),['manual',tr("Ввести номер…")]]
+ if(!choices.some(([v])=>v===data.target)&&data.target)data.target='manual'
+ let parent=''
+ const form={create,choices,
+  starter:create?'<div class="space">'+tr("Начальная категория")+'<select id="starter">'+options({all:tr("Все ресурсы"),block:tr("Блоки"),item:tr("Предметы"),model:tr("Модели JSON")},'all')+'</select></div>':'',
+  foot:create?'<div class="packParent"><button class="soft" id="parentPick">'+icon('FolderOpen',15)+tr("Папка проекта")+'</button><span class="ellipsis">'+tr("Автоматически · Packsmith")+'</span></div>':'',
+  note:v=>v&&v!=='manual'&&!info.versions.includes(v)?tr("Клиент будет загружен для предпросмотра."):create?tr("Создаётся пустой пак. Ванильные ресурсы не попадут в экспорт."):tr("Свойства сохраняются в проекте и применяются при экспорте.")
+ }
+ const title=create?tr("Создать ресурс-пак"):tr("Свойства проекта")
+ const ok=await modal(title,buildExport(pack,data,info,game,icon,esc,options,0,false,form),create?tr("Создать"):tr("Применить"),tr("Отмена"),()=>{
+  metaEditor=mountEditor(dlg,pack,data,info,esc,false,form)
+  if(create)$('#parentPick').onclick=async()=>{
+   const p=await rpc('chooseParent')
+   if(!p||!dlg.open||!$('#parentPick'))return
+   parent=p;const label=$('.packParent span');label.textContent=label.title=p
+  }
+  $('#outname').focus();$('#outname').select()
+ })
+ const next=ok?metaEditor.read():null
+ metaEditor=null
+ if(!ok)return
+ const kind=create?$('#starter').value:''
+ const v=next.target
+ await wait(v&&v!=='manual'&&!info.versions.includes(v)?tr("Скачиваю Minecraft")+' '+v+'…':tr("Читаю ресурсы…"),async()=>{
+  let client=game,lang=ru
+  if(v&&v!=='manual'&&v!==game?.name){
+   const obj=await rpc('game',{version:v})
+   if(!obj)throw Error(tr("Клиент не найден"))
+   client=prep(obj.pack)
+   try{lang=JSON.parse(obj.ru||'{}')}catch{lang={}}
+  }
+  if(client?.format){
+   if(!info.versions.includes(client.name))info.versions.unshift(client.name)
+   info.formats[client.name]=client.format
+  }
+  if(v&&v!=='manual'){
+   if(!client?.format)throw Error(tr("Укажите целый номер формата"))
+   next.format=client.format
+  }
+  if(!create){
+   if(client!==game){const old=game;game=client;ru=lang;en=client.json('assets/minecraft/lang/en_us.json')||{};if(old)release(old.id);index()}
+   if(JSON.stringify(next)!==JSON.stringify(draft))commit({},[],"Свойства проекта",next.name,{drafts:[draft,next]})
+   else{refresh();auto()}
+   return
+  }
+  const meta=metadata(null,next.description??'',next.format||15,true)
+  const result=await rpc('template',{name:next.name,parent,meta,icon:next.icon})
+  if(!result.results.length)throw Error(result.errors.join('\n'))
+  const base=prep(result.results[0])
+  if(packs.length){spaces[space]=park();space=spaces.length}
+  const w={...blank(),packs:[base],game:client,ru:lang,en:client?.json('assets/minecraft/lang/en_us.json')||{},
+   templateCategory:kind,name:next.name,draft:{name:next.name,target:v,format:next.format}}
+  spaces[space]=w;unpark(w)
+  category.value=kind;applyFilter();studio.capture();auto()
+ })
+}
+
+let dragPack=null
+function endPackDrag(){
+ dragPack=null
+ $('#packs .dropBase')?.classList.remove('dropBase')
+}
+$('#packs').addEventListener('dragstart',e=>{
+ const row=e.target.closest('.pack')
+ if(!row||+row.dataset.pack===0){e.preventDefault();return}
+ dragPack=packs[+row.dataset.pack]
+ e.dataTransfer.effectAllowed='copy'
+ e.dataTransfer.setData('application/x-packsmith-pack',dragPack.id)
+ $('#packs [data-pack="0"]').classList.add('dropBase')
+})
+document.addEventListener('dragend',endPackDrag)
 function packMenu(el,i){
- menu(el,[['primary','Star',tr("Сделать основным"),'',i===0],['rebase','RefreshCw',tr("Обновить основу…"),'',i===0],['revealpack','FolderOpen',tr("Показать в проводнике")],null,['remove','Trash2',i===0?tr("Основной пак нельзя удалить"):tr("Удалить из проекта"),'',i===0,'danger']],{i})
+ menu(el,[...(i?[['mergePack','Layers',tr("Перенести пак в основной…")]]:[['properties','Settings',tr("Свойства проекта")],...assetActions()]),null,['primary','Star',tr("Сделать основным"),'',i===0],['rebase','RefreshCw',tr("Обновить основу…"),'',i===0],['revealpack','FolderOpen',tr("Показать в проводнике")],null,['remove','Trash2',i===0?tr("Основной пак нельзя удалить"):tr("Удалить из проекта"),'',i===0,'danger']],{i})
 }
 function context(e){
  if(!key)return
@@ -928,7 +1051,7 @@ async function act(a,b){
  let off=!packs.length
  if(a==='rebase'&&b?.closest('#menu')&&menuContext.i>0){studio.open('rebase',{target:packs[menuContext.i].id});return}
  if(studio.action(a,b))return
- if(!off&&studio.atHome&&['local','folder','zip','online','curse','downloads','import','export','save','undo','redo','left','right'].includes(a))studio.resume()
+ if(!off&&studio.atHome&&['mergeCurrent','properties','dir','texture','model','importPNG','local','folder','zip','online','curse','downloads','import','export','save','undo','redo','left','right'].includes(a))studio.resume()
  if(a.startsWith('mode-')){if(studio.special)studio.open('view');mode=a.slice(5);renderScene();studio.schedule();return}
  switch(a){
  case 'cancel':dlg.close();break
@@ -944,8 +1067,12 @@ async function act(a,b){
   localOptions($('#localq').value)
   break
  }
- case 'file':menu(b,[...addActions,null,['home','House',tr("Главная")],['template','FilePlus',tr("Новый из шаблона")],['new','FilePlus',tr("Новый проект"),'',off],['load','FolderOpen',tr("Открыть проект")],['save','Save',tr("Сохранить проект"),'Ctrl+S',off],['export','Download',tr("Экспорт"),'Ctrl+E',off],null,['recipeSave','Save',tr("Сохранить рецепт"),'',off],['recipeRead','FolderOpen',tr("Применить рецепт"),'',off],null,['help','Info',tr("Справка")]]);break
- case 'add':menu(b,addActions);break
+ case 'file':menu(b,[['template','FilePlus',tr("Создать ресурс-пак")],...(!off?[['properties','Settings',tr("Свойства проекта")],...assetActions()]:[]),null,...addActions,null,['home','House',tr("Главная")],['new','FilePlus',tr("Новый проект"),'',off],['load','FolderOpen',tr("Открыть проект")],['save','Save',tr("Сохранить проект"),'Ctrl+S',off],['export','Download',tr("Экспорт"),'Ctrl+E',off],null,['recipeSave','Save',tr("Сохранить рецепт"),'',off],['recipeRead','FolderOpen',tr("Применить рецепт"),'',off],null,['help','Info',tr("Справка")]]);break
+ case 'add':menu(b,[...addActions,null,...assetActions()]);break
+ case 'template':case 'properties':await packForm(a==='template');break
+ case 'mergePack':await mergePack(packs[menuContext.i]);break
+ case 'mergeCurrent':await mergePack(source());break
+ case 'dir':case 'texture':case 'model':case 'importPNG':await createAsset(a,b?.closest('#menu')?menuContext.dir:undefined);break
  case 'edit':menu(b,[['undo','Undo2',tr("Отменить"),'Ctrl+Z',!undo.length],['redo','Redo2',tr("Повторить"),'Ctrl+Y',!redo.length],null,['replace','ArrowLeftRight',tr("Перенести текстуру"),'Enter',!current],['fullreplace','Layers',tr("С моделью и связями"),'',!current],['restore','RotateCcw',tr("Вернуть оригинал"),'',off]]);break
  case 'view':menu(b,[['home','House',tr("Главная")],['commands','Search',tr("Все команды"),'Ctrl+Shift+P'],['changes','History',tr("Журнал изменений")],null,['left','PanelLeft',tr("Каталог")],['right','PanelRight',tr("Свойства")],['grid','Grid3X3',tr("Сетка")],['reset','Focus',tr("Сбросить камеру"),'F'],['full','Expand',tr("Полный экран"),'F11'],null,['settings','Palette',tr("Тема и шрифт…")],['credits','BookOpen',tr("Лицензии")]]);break
  case 'zip':case 'folder':case 'import':await wait(tr("Читаю ресурсы…"),()=>importPacks(a==='import'?'local':a));break
@@ -954,19 +1081,10 @@ async function act(a,b){
   if(await modal(tr("Ресурс-паки Minecraft"),library(),tr("Добавить"),tr("Отмена"),initLibrary))await wait(tr("Читаю ресурсы…"),()=>importPacks('local'))
   dlg.innerHTML='';break
  case 'changes':await modal(tr("Журнал изменений"),changelog(esc,info,icon),null);break
- case 'new':case 'template':{
-  let kind='all'
-  if(a==='template'){
-   if(!await modal(tr("Новый ресурс-пак"),('<p>'+tr("Пустая основа с форматом выбранного клиента. Его ресурсы доступны для просмотра. В экспорт попадут только ваши правки.")+'</p><select id="starter">')+options({all:tr("Все ресурсы"),block:tr("Блоки"),item:tr("Предметы"),model:tr("Модели JSON")},'all')+'</select><p>'+(game?'Java '+esc(game.name):info.versions.length?tr("Будет выбран установленный клиент Java."):tr("Клиент не найден. Добавьте исходники из ZIP или папки."))+'</p>',tr("Создать")))return
-   kind=$('#starter').value
-  }
+ case 'new':{
   if(!off&&!await confirmBox(tr("Закрыть проект?"),tr("Новый проект займёт место автосохранения. Сначала сохраните нужные изменения через Ctrl+S."),tr("Закрыть")))return
   for(let p of packs)release(p.id)
-  clearTimeout(debounce);resetBrowser();studio.reset();mode='3d';variant=0;templateCategory='';draft={};packs=[];key='';current=0;edits={};undo=[];redo=[];favorites.clear();selected.clear();resolution=0;query.value='';filter.value=category.value='all';refresh()
-  if(a==='template')await wait(tr("Создаю проект…"),async()=>{
-   if(!game&&info.versions.length)await setGame(info.versions[0])
-   await importPacks('template',kind)
-  })
+  clearTimeout(debounce);resetBrowser();studio.reset();mode='3d';variant=0;templateCategory='';draft={};folders=[];packs=[];key='';current=0;edits={};undo=[];redo=[];favorites.clear();selected.clear();resolution=0;query.value='';filter.value=category.value='all';refresh()
   break
  }
  case 'load':case 'resume':case 'recent':
@@ -976,7 +1094,7 @@ async function act(a,b){
  case 'save':if(!off&&await rpc('save',{project:project()}))toast(tr("Проект сохранён"));break
  case 'export':await exportPack();break
  case 'icon':{
-  let image=await rpc('icon');if(image&&editor){draft.icon=image;editor.showIcon()}break
+  let image=await rpc('icon');if(image)(metaEditor||editor)?.setIcon(image);break
  }
  case 'undo':undoAction();break
  case 'redo':redoAction();break
@@ -1014,7 +1132,7 @@ async function act(a,b){
   const pref=localStorage.getItem('newTab')||'ask'
   if(pref==='copy'&&!off)return act('duplicate')
   if(pref==='project')return act('newproject')
-  menu(b,[['duplicate','Copy',tr("Копия этой вкладки"),'Ctrl+T',off],null,['newproject','FilePlus',tr("Новый проект")],['openproject','FolderOpen',tr("Открыть проект…")]]);break
+  menu(b,[['duplicate','Copy',tr("Копия этой вкладки"),'Ctrl+T',off],null,['template','FilePlus',tr("Создать ресурс-пак")],['newproject','FilePlus',tr("Новый проект")],['openproject','FolderOpen',tr("Открыть проект…")]]);break
  }
  case 'newproject':addProject();break
  case 'openproject':addProject();await act('load');break
@@ -1023,7 +1141,7 @@ async function act(a,b){
  case 'primary':{
   let i=menuContext.i
   if(undo.length&&!await confirmBox(tr("Сменить основной пак?"),tr("При смене основы история и замены будут сброшены."),tr("Сменить")))return
-  draft={};packs.unshift(...packs.splice(i,1));current=0;undo=[];redo=[];edits={};refresh(true);auto();break
+  draft={};folders=[];templateCategory='';packs.unshift(...packs.splice(i,1));current=0;undo=[];redo=[];edits={};refresh(true);auto();break
  }
  case 'remove':{
   let i=menuContext.i;if(!(i>0)||!packs[i])break
@@ -1105,9 +1223,12 @@ document.addEventListener('dblclick',e=>{
  else if(e.target.closest('#big'))act('reset')
 })
 document.addEventListener('contextmenu',e=>{
- e.preventDefault();if(dlg.open||$('#online').open||!packs.length)return
+ e.preventDefault()
+ if(textMenu(e)||dlg.open||$('#online').open||!packs.length)return
  let row=e.target.closest('[data-index]'),pack=e.target.closest('[data-pack]'),card=e.target.closest('[data-card]')
  if(pack){packMenu(e,+pack.dataset.pack);return}
+ const dir=e.target.closest('.directory')?.querySelector('[data-path][data-a=directory]')
+ if(dir){menu(e,assetActions(),{dir:dir.dataset.path});return}
  if(card)selectPack(+card.dataset.card)
  if(row&&!selected.has(filtered[+row.dataset.index]))selectKey(+row.dataset.index)
  faceHit=e.target.closest('#big')?pickFace($('#big'),e.clientX,e.clientY):null
@@ -1167,10 +1288,11 @@ document.addEventListener('keydown',e=>{
   selectKey(i,e);$('#list').scrollTop=i*46-100
  }
 })
-document.addEventListener('dragover',e=>{e.preventDefault();if(!busy&&!dlg.open&&!$('#online').open)$('#drop').hidden=false})
+document.addEventListener('dragover',e=>{e.preventDefault();if(dragPack){e.dataTransfer.dropEffect=e.target.closest('[data-pack="0"]')?'copy':'none';return}if(!busy&&!dlg.open&&!$('#online').open)$('#drop').hidden=false})
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').hidden=true})
 document.addEventListener('drop',e=>{
  e.preventDefault();$('#drop').hidden=true;if(busy||dlg.open||$('#online').open)return
+ if(dragPack){const p=dragPack;endPackDrag();if(e.target.closest('[data-pack="0"]'))mergePack(p);return}
  const files=Array.from(e.dataTransfer.files)
  if(!files.length)return
  if(studio.atHome)studio.resume()
@@ -1263,8 +1385,8 @@ async function boot(){
 // updates: one GitHub request per launch; the card appears only when a newer release exists
 let upd={state:'idle'}
 async function checkUpdate(manual){
- if(upd.state==='checking'||upd.state==='loading')return
- upd={state:'checking'};paintUpdate()
+ if(['checking','loading','restart'].includes(upd.state))return
+ $('#update').hidden=true;upd={state:'checking'};paintUpdate()
  try{
   const r=await rpc('checkUpdate')
   upd=r.version?{state:'ready',...r}:{state:'none'}
@@ -1288,7 +1410,7 @@ function paintUpdate(){
  const card=$('#update'),row=document.querySelector('.updateRow')
  if(row)row.outerHTML=updateRow()
  if(card.hidden||!upd.version)return
- const notes=(upd.notes||'').split(/\r?\n/).filter(s=>!/^\s*#/.test(s)).map(s=>s.replace(/^[-*\s]+/,'').trim()).filter(Boolean).slice(0,4)
+ const notes=releaseLines(upd.notes,locale).slice(0,4)
  card.innerHTML='<div class="updHead">'+icon('Sparkles',16)+'<b>Packsmith '+esc(upd.version)+('</b><span>'+tr("сейчас")+' ')+esc(upd.current)+('</span><button data-a="updLater" aria-label="'+tr("Позже")+'">')+icon('X',15)+'</button></div>'+
   (notes.length?'<ul>'+notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+
   (upd.error?'<p class="updErr">'+esc(upd.error)+'</p>':'')+
@@ -1296,7 +1418,14 @@ function paintUpdate(){
   '<div class="updActions"><span>'+(upd.size?(upd.size/1048576).toFixed(0)+(' '+tr("МБ,")+' '):'')+(tr("проверка SHA-256")+'</span><button data-a="updLater" class="soft">'+tr("Позже")+'</button><button data-a="updInstall" class="primary">'+tr("Обновить")+'</button></div>'))
 }
 function updateRow(){
- return '<div class="updateRow"><span>Packsmith <b class="releaseVersion">'+esc(info?.app||'')+'</b><small class="'+(upd.state==='none'?'upToDate':'')+'">'+updateStatus()+'</small></span>'+btn('versionLog','History',tr("Журнал изменений"))+(upd.state==='ready'?('<button data-a="updInstall" class="primary">'+tr("Обновить")+'</button>'):'<button data-a="updCheck" class="soft"'+(upd.state==='checking'||upd.state==='loading'?' disabled':'')+'>'+icon('RefreshCw',14)+(tr("Проверить")+'</button>'))+'</div>'
+ const remote=!!upd.version,version=upd.version||info.app
+ const locked=['checking','loading','restart'].includes(upd.state)
+ return '<section class="updateRow"><div class="versionPanel"><div class="updateSymbol">'+icon(remote?'Download':'Package',32)+'</div><div class="space"><strong>Packsmith <b class="releaseVersion">'+esc(version)+'</b></strong>'+
+  '<small class="'+(upd.state==='none'?'upToDate':'')+'" role="status">'+(remote?tr("Установлена")+' '+esc(info.app)+' · ':'')+(updateStatus()||tr("Установлена"))+'</small></div>'+
+  (upd.state==='ready'?btn('updInstall','Download',tr("Обновить"),'','primary'):'')+
+  btn('updCheck','RefreshCw',remote?'':tr("Проверить"),tr("Проверить обновления"),'soft',locked)+'</div>'+
+  '<div class="notesTitle"><strong>'+tr("Что нового")+' · '+esc(version)+'</strong>'+btn('versionLog','History',tr("Журнал изменений"))+'</div>'+
+  latestNotes(esc,icon,version,upd.notes,locale)+'</section>'
 }
 boot()
 

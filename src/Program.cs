@@ -153,18 +153,51 @@ partial class Window:Form{
   var tmp=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
   try{File.WriteAllText(tmp,content);File.Move(tmp,dest,true);}finally{if(File.Exists(tmp))File.Delete(tmp);}
  }
+ string projectParent;
  async Task<object> Command(J q,CoreWebView2WebMessageReceivedEventArgs ev){
   string op=Str(q,"op"),rp=Path.Combine(mc,"resourcepacks");
   switch(op){
   case "recipeSave":case "recipeRead":case "recipeApply":return await RecipeCommand(q);
   case "dimensions":return await Dimensions(q);
+  case "chooseParent":{
+   using var d=new FolderBrowserDialog{Description=Ui.T("Где создать папку нового пака?","Where should the new pack folder be created?"),UseDescriptionForTitle=true};
+   if(d.ShowDialog(this)!=DialogResult.OK)return null;
+   return projectParent=d.SelectedPath;
+  }
   case "template":{
-   var dest=Path.Combine(home,"Templates",Guid.NewGuid().ToString("N"),Ui.T("Новый пак","New pack"));
-   var fmt=Math.Clamp(q.GetProperty("format").GetInt32(),1,99999);
-   Directory.CreateDirectory(dest);
-   object meta=fmt>=65?new{min_format=fmt,max_format=fmt,description=""}:new{pack_format=fmt,description=""};
-   Atomic(Path.Combine(dest,"pack.mcmeta"),JsonSerializer.Serialize(new{pack=meta}));
+   var name=Str(q,"name")??"";
+   if(!Pack.Safe(name)||name.Contains('/')||name.Length>130)throw new IOException(Ui.T("Укажите допустимое имя.","Enter a valid name."));
+   var parent=Str(q,"parent");
+   if(!string.IsNullOrEmpty(parent)&&parent!=projectParent)throw new IOException(Ui.T("Выберите папку заново.","Choose the folder again."));
+   if(string.IsNullOrEmpty(parent))parent=Path.Combine(home,"Templates",Guid.NewGuid().ToString("N"));
+   var dest=Path.Combine(parent,name);
+   if(packs.Values.Any(p=>dest.StartsWith(p.path+"\\",StringComparison.OrdinalIgnoreCase)))throw new IOException(Ui.T("Выберите место вне исходных паков.","Choose a location outside the source packs."));
+   if(Directory.Exists(dest)||File.Exists(dest))throw new IOException(Ui.T("Такой путь уже существует","This path already exists"));
+   var meta=q.GetProperty("meta").GetRawText();
+   var icon=Str(q,"icon");
+   var stage=Path.Combine(parent,".packsmith-"+Guid.NewGuid().ToString("N"));
+   Directory.CreateDirectory(stage);
+   try{
+    File.WriteAllText(Path.Combine(stage,"pack.mcmeta"),meta);
+    if(icon!=null)File.WriteAllBytes(Path.Combine(stage,"pack.png"),Convert.FromBase64String(icon));
+    Directory.Move(stage,dest);
+   }finally{
+    if(Directory.Exists(stage)){
+     File.Delete(Path.Combine(stage,"pack.mcmeta"));File.Delete(Path.Combine(stage,"pack.png"));Directory.Delete(stage);
+    }
+   }
    return await Import([dest]);
+  }
+  case "importImage":{
+   using var d=new OpenFileDialog{Filter="PNG|*.png"};
+   if(d.ShowDialog(this)!=DialogResult.OK)return null;
+   if(new FileInfo(d.FileName).Length>16777216)throw new IOException(Ui.T("PNG больше 16 МБ","PNG exceeds 16 MB"));
+   var bytes=await File.ReadAllBytesAsync(d.FileName);
+   using var stream=new MemoryStream(bytes);
+   using var img=Image.FromStream(stream);
+   if(img.RawFormat.Guid!=System.Drawing.Imaging.ImageFormat.Png.Guid||(long)img.Width*img.Height>1048576)
+    throw new IOException(Ui.T("Нужен PNG до 1 048 576 пикселей","Choose a PNG with up to 1,048,576 pixels"));
+   return new{id=Recipe.Store(Path.Combine(home,"paint"),bytes,".png"),name=Path.GetFileNameWithoutExtension(d.FileName),width=img.Width,height=img.Height};
   }
   case "recents":return Recent();
   case "onlineGames":return (await Api("tag/game_version")).EnumerateArray().Where(o=>Str(o,"version_type")=="release").Select(o=>Str(o,"version")).Take(110).ToArray();
@@ -309,8 +342,9 @@ partial class Window:Form{
    }
    if(!backup && packs.Values.Any(p=>string.Equals(dest,p.path,StringComparison.OrdinalIgnoreCase)||dest.StartsWith(p.path+"\\",StringComparison.OrdinalIgnoreCase)))throw new IOException(Ui.T("Выберите место вне исходных паков.","Choose a location outside the source packs."));
    var changes=q.GetProperty("changes").Deserialize<Dictionary<string,string>>();
+   var dirs=q.TryGetProperty("folders",out var folders)?folders.Deserialize<string[]>():null;
    var snapshot=new Dictionary<string,Pack>(packs);
-   await Task.Run(()=>Writer.Export(dest,main,snapshot,changes,Path.Combine(home,"paint"),folder,Str(q,"meta"),Str(q,"icon"),backup));
+   await Task.Run(()=>Writer.Export(dest,main,snapshot,changes,Path.Combine(home,"paint"),folder,Str(q,"meta"),Str(q,"icon"),backup,folders:dirs));
    if(backup){
     flushed=true;
     if(q.TryGetProperty("remaining",out var rest)&&rest.ValueKind==JsonValueKind.Object)Atomic(Auto,rest.GetRawText());
@@ -358,6 +392,7 @@ partial class Window:Form{
    var pack=packs[Str(q,"id")];
    return await Task.Run(()=>System.Text.Encoding.UTF8.GetString(pack.Read(pack.files[file],4194304)).TrimStart('\uFEFF'));
   }
+  case "pasteText":return Clipboard.GetText(TextDataFormat.UnicodeText);
   case "copy":Clipboard.SetText(Str(q,"text"));return true;
   case "chrome":{
    // title bar follows the UI theme; colour comes from the page, so accept only #rrggbb

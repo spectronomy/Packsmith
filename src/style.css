@@ -320,14 +320,15 @@ kbd{font:11px Geist,sans-serif;position:absolute;right:9px;color:color-mix(in sr
 #history{height:clamp(72px,14vh,165px);overflow:auto;padding:0 18px}
 .log{font-size:12px;padding:7px 0;border-bottom:1px solid var(--line);animation:pop var(--enter)}
 /* Floating surfaces */
-#menu,dialog,#toast,#busy,#drop{z-index:10;background:color-mix(in srgb,var(--ink) 6.3%,var(--bg));border:1px solid var(--edge);border-radius:12px;box-shadow:0 18px 65px #0006,0 3px 7px #0003,inset 0 1px rgb(var(--fg) / 0.031);color:var(--ink)}
-#menu{position:fixed;min-width:220px;padding:4px;border-radius:10px;max-height:85vh;overflow:auto;background:color-mix(in srgb,color-mix(in srgb,var(--ink) 6.8%,var(--bg)) 96.1%,transparent);backdrop-filter:blur(16px);animation:pop 135ms ease-out}
-#menu button{width:100%;justify-content:flex-start;gap:11px;font-size:12.5px;padding:0 10px;min-height:32px;border-radius:6px}
-#menu button:hover{background:rgb(var(--fg) / 0.071)}
+#menu,.textMenu,dialog,#toast,#busy,#drop{z-index:10;background:color-mix(in srgb,var(--ink) 6.3%,var(--bg));border:1px solid var(--edge);border-radius:12px;box-shadow:0 18px 65px #0006,0 3px 7px #0003,inset 0 1px rgb(var(--fg) / 0.031);color:var(--ink)}
+.textMenu{inset:auto;margin:0;overscroll-behavior:contain}
+#menu,.textMenu{position:fixed;min-width:220px;padding:4px;border-radius:10px;max-height:85vh;overflow:auto;background:color-mix(in srgb,color-mix(in srgb,var(--ink) 6.8%,var(--bg)) 96.1%,transparent);backdrop-filter:blur(16px);animation:pop 135ms ease-out}
+#menu button,.textMenu button{width:100%;justify-content:flex-start;gap:11px;font-size:12.5px;padding:0 10px;min-height:32px;border-radius:6px}
+#menu button:hover,.textMenu button:is(:hover,.hot){background:rgb(var(--fg) / 0.071)}
 #menu button.danger{color:var(--danger,#e5484d)}
 #menu button.danger:hover:not(:disabled){background:color-mix(in srgb,var(--danger,#e5484d) 14%,transparent)}
 #menu button.danger:disabled{color:inherit}
-#menu svg{color:color-mix(in srgb,var(--ink) 75.2%,var(--bg))}
+#menu svg,.textMenu svg{color:color-mix(in srgb,var(--ink) 75.2%,var(--bg))}
 hr{border:none;border-top:1px solid var(--line);margin:5px}
 dialog{padding:24px;width:470px;max-height:86vh;overflow:auto;border-radius:12px;background:color-mix(in srgb,var(--ink) 5.4%,var(--bg))}
 dialog[open]{animation:pop var(--enter)}
@@ -1012,3 +1013,82 @@ body:not(.start) #language{display:none}
 @media(min-height:741px){.settings{height:min(565px,calc(90dvh - 68px))}}
 @media(max-height:740px){.languageRow{margin-bottom:7px}.settings .segmented.opts{margin-bottom:9px}.settings .languageRow .segmented{margin:0}}
 @media(max-width:980px){.start header .extra{display:none}.start #language{padding-inline:5px}}
+
+/* Pack sources and transfer review */
+.pack[draggable=true]{cursor:grab}
+.pack[draggable=true] img{-webkit-user-drag:none}
+.pack.dropBase{outline:2px dashed var(--link);outline-offset:-2px;background:var(--selected)}
+dialog:has(.mergeBody){width:min(650px,94vw);max-height:94vh;padding:20px 24px}
+dialog:has(.mergeBody) h2{margin-bottom:10px}
+.mergeBody{font-size:13px}
+.mergeNames,.mergeControls,.mergeBody label,.packParent,.assetSample,.notesTitle,.versionPanel,.versionPanel button{display:flex;align-items:center;gap:9px}
+.mergeNames{margin-bottom:14px;color:var(--dim)}
+.mergeNames b{color:var(--hi);font-weight:550}
+.mergeNames svg,.mergeFile summary small,.newAsset .assetSample{color:var(--link)}
+.mergeBody .picker,.newAsset .picker{width:100%;height:34px}
+.mergeBody label{cursor:pointer;min-width:0}
+.mergeBody input[type=checkbox]{width:15px;height:15px;flex:none;margin:0;accent-color:var(--link);cursor:pointer}
+.mergeBody .keep{font-size:inherit;margin:12px 0}
+.mergeSections{border-block:1px solid var(--line);padding:10px 0}
+.mergeSections summary,.mergeFile summary{cursor:pointer}
+.mergeSections summary span{color:var(--dim);margin-left:5px}
+.mergeSections>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.mergeSections>label{margin-top:12px}
+.mergeSections p,.mergeFoot{margin:10px 0 0;color:var(--dim);font-size:12px;line-height:1.45}
+.mergeStats{display:grid;grid-template-columns:repeat(4,1fr);padding:12px 0;color:var(--dim);font-size:12px}
+.mergeStats strong{display:block;color:var(--hi);font-size:18px;font-weight:550;margin-bottom:3px}
+.mergeStats div:first-child strong{color:var(--success)}
+.mergeStats div:nth-child(2) strong{color:var(--link)}
+.mergeControls{justify-content:space-between;margin-bottom:6px}
+.mergeControls input#mergeQuery{width:49%;margin:0;height:31px}
+.mergeList{overflow:auto;max-height:clamp(115px,26vh,320px);border-block:1px solid var(--line);overscroll-behavior:contain}
+.mergeFile{display:flex;align-items:flex-start;gap:10px;padding:8px 2px}
+.mergeFile+.mergeFile{border-top:1px solid var(--line)}
+.mergeFile details{min-width:0;flex:1}
+.mergeFile summary{display:flex;align-items:center;gap:9px;font:12px/1.35 Consolas,monospace}
+.mergeFile summary:before{content:'›';color:var(--dim);font:16px/1 sans-serif}
+.mergeFile details[open] summary:before{transform:rotate(90deg)}
+.mergeFile summary small{margin-left:auto;font-family:inherit;font-size:12px;white-space:nowrap}
+.mergeFile code{display:block;font:12px/1.6 Consolas,monospace;overflow-wrap:anywhere;user-select:text}
+.mergeCompare{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 0;color:var(--dim)}
+.mergeCompare>div{display:grid;gap:6px;min-width:0;align-content:start}
+.mergeCompare img,.assetSample img{max-height:116px;object-fit:contain;image-rendering:pixelated;width:100%;height:95px;background:var(--stage);border-radius:6px}
+.mergeCompare pre{margin:0;max-height:150px;padding:6px}
+dialog:has(.mergeBody) .dialogActions{margin-top:12px}
+@media(max-height:650px){.mergeStats{padding-block:6px}.mergeList{max-height:19vh}.mergeBody .keep{margin:8px 0}}
+.packForm .outModeField,.packForm .exportMeta{display:none}
+.packForm #formatNote{font-size:12px;color:var(--dim);line-height:1.45;margin:7px 0}
+.packParent{margin-top:12px;color:var(--dim)}
+.packParent button{color:var(--ink)}
+.newAsset .picker{margin-top:6px}
+.newAsset #assetPath,.newAsset #modelTexture,.newAsset p{font:13px/1.45 Consolas,monospace}
+.newAsset p{color:var(--dim);overflow-wrap:anywhere}
+.newAsset p.warn{color:var(--warn);font:inherit}
+.newAsset label{display:block}
+.newAsset #modelRef{margin-top:12px}
+.assetSample img{width:95px}
+.updateRow,.settings .updateRow{display:block;padding:0;border:none;margin:0}
+.versionPanel{gap:14px;min-height:96px;padding:15px;border:1px solid var(--edge);background:var(--selected);border-radius:12px;flex-wrap:wrap}
+.versionPanel .space{min-width:130px;overflow-wrap:anywhere}
+.versionPanel strong{font-size:16px;font-weight:550}
+.versionPanel small{margin-top:6px;line-height:1.45}
+.updateSymbol{display:grid;place-items:center;width:52px;height:56px;color:var(--link);border-radius:10px;background:var(--panel)}
+.versionPanel button{min-height:36px}
+.notesTitle{justify-content:space-between;margin:18px 0 4px;flex-wrap:wrap}
+.notesTitle strong{font-weight:550}
+.notesTitle button{color:var(--dim);font-size:12px}
+.releaseNotes{list-style:none;padding:0;margin:0}
+.releaseNotes li{display:flex;gap:12px;border-top:1px solid var(--line);padding:9px 1px;line-height:1.4}
+.releaseNotes strong{font-weight:550}
+.releaseNotes p{margin:2px 0 0;color:var(--dim);font-size:12.5px}
+.releaseNotes svg{color:var(--link);margin-top:2px}
+.releaseNotes li:nth-child(3n+2) svg{color:var(--detail)}
+.releaseNotes li:nth-child(3n) svg{color:var(--success)}
+
+@media(max-height:740px){.releaseNotes li{padding-block:7px}.notesTitle{margin-top:10px}.versionPanel{min-height:82px;padding:12px}}
+
+/* Keep confirmation reachable at high scaling or when categories expand. */
+dialog[open]:has(>.packForm,>.mergeBody){display:flex;flex-direction:column;overflow:hidden}
+dialog[open]:has(>.packForm,>.mergeBody)>:is(h2,.dialogActions){flex:none}
+dialog[open]>:is(.packForm,.mergeBody){min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:6px;margin-right:-6px}
+@media(max-height:610px){dialog[open]:has(>.packForm,>.mergeBody){padding-block:12px}dialog:has(.packForm) #iconPreview{width:36px;height:36px}dialog:has(.packForm) .packPreview{padding-block:4px}}

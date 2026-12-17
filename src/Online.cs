@@ -150,7 +150,13 @@ partial class Window {
     if(form.IsDisposed)return;
     var browser=page.CoreWebView2;
     browser.Settings.IsWebMessageEnabled=false;browser.Settings.AreHostObjectsAllowed=false;
-    browser.Settings.AreDefaultContextMenusEnabled=false;browser.Settings.AreDevToolsEnabled=false;
+    browser.Settings.AreDevToolsEnabled=false;
+    // The external page has no app bridge. Keep WebView2's editing commands only.
+    browser.ContextMenuRequested+=(_,e)=>{
+     if(!e.ContextMenuTarget.IsEditable){e.Handled=true;return;}
+     for(int i=e.MenuItems.Count-1;i>=0;i--)
+      if(e.MenuItems[i].Name is not ("undo" or "redo" or "cut" or "copy" or "paste" or "pasteAsPlainText" or "selectAll" or "delete"))e.MenuItems.RemoveAt(i);
+    };
     browser.Settings.IsPasswordAutosaveEnabled=false;browser.Settings.IsGeneralAutofillEnabled=false;
     browser.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
     browser.NavigationStarting+=(_,e)=>{if(!Allowed(e.Uri))e.Cancel=true;};
