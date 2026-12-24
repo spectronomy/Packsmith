@@ -108,7 +108,7 @@ The window is C# on .NET 8, everything inside it is plain JavaScript with three.
 
 ## Using the code
 
-The code is here so that anyone can read it and check it. There is no license yet, so please ask before you copy it into your own project. The libraries inside have their own licenses: they are listed in [`src/notices.txt`](src/notices.txt) and in the program under View → Licenses.
+The code is here so that anyone can read it and check it. There is no license yet, so please ask before you copy it into your own project. The libraries inside have their own licenses. You can read them in the program under View → Licenses.
 
 <p align="center">
   <br>
