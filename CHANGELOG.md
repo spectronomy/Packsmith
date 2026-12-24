@@ -2,6 +2,11 @@
 
 Files for every version are on the [releases page](https://github.com/spectronomy/Pixlama/releases).
 
+## 0.8.2 · December 25, 2026
+
+- Pixlama has its own license, the [Spectral Community License 1.0](LICENSE). Use, change and share the program for free, and sell the packs you make with it.
+- The full text is in the program under View → Licenses.
+
 ## 0.8.1 · December 24, 2026
 
 - Selected text in the code editor stays readable, and repeats of the word are highlighted more softly.

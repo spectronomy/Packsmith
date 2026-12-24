@@ -1,4 +1,4 @@
-# Руководство Pixlama 0.8.1
+# Руководство Pixlama 0.8.2
 
 До версии 0.8.0 программа называлась Packsmith. Папка данных `%LOCALAPPDATA%\Packsmith` и расширение проектов `.packsmith` сохранили старое имя. Версии до 0.7.2 включительно сами не обновятся: скачайте Pixlama.exe из последнего релиза вручную.
 
@@ -113,7 +113,7 @@
 
 Выпуск новой версии: поднимите <Version> в src/Pixlama.csproj, соберите ./build.ps1 и создайте релиз с тегом vX.Y.Z, приложив Release/Pixlama.exe и Release/Pixlama.exe.sha256:
 
-    gh release create v0.8.1 ../Release/Pixlama.exe ../Release/Pixlama.exe.sha256 --title "Pixlama 0.8.1" --notes "- что изменилось"
+    gh release create v0.8.2 ../Release/Pixlama.exe ../Release/Pixlama.exe.sha256 --title "Pixlama 0.8.2" --notes "- что изменилось"
 
 ## Рисование
 

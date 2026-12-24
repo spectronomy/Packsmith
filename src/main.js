@@ -1168,7 +1168,7 @@ async function act(a,b){
   columns();break
  }
  case 'full':rpc('full');break
- case 'credits':await modal(tr("Компоненты"),'<pre>'+esc(await rpc('credits'))+'</pre>',tr("Закрыть"),'');break
+ case 'credits':await modal(tr("Лицензии"),'<pre>'+esc(await rpc('credits'))+'</pre>',tr("Закрыть"),'');break
  case 'language':await changeLanguage(b.dataset.v);break
  case 'settingsPage':settingsPage=+b.dataset.n;updateSettings();break
  case 'settings':
