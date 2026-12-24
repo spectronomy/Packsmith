@@ -708,7 +708,14 @@ dialog:has(.paint){width:min(780px,94vw)}
 .codepane .cm-gutters,.codepane .cm-panels{background:var(--rail);border-color:var(--line);color:var(--dim)}
 .codepane .cm-activeLine,.codepane .cm-activeLineGutter{background:var(--hover)}
 .codepane .cm-cursor{border-color:var(--ink)}
-.codepane .cm-editor.cm-focused .cm-selectionBackground,.codepane .cm-selectionBackground{background:rgb(var(--fg)/.2)}
+/* the full path outranks CodeMirror's own near-white focused selection */
+.codepane .cm-editor .cm-selectionBackground,.codepane .cm-editor.cm-focused>.cm-scroller>.cm-selectionLayer .cm-selectionBackground{background:color-mix(in srgb,var(--link) 20%,transparent)}
+.codepane .cm-editor .cm-selectionMatch{background:color-mix(in srgb,var(--link) 14%,transparent)}
+.codepane .cm-editor .cm-searchMatch{background:color-mix(in srgb,var(--warn) 24%,transparent)}
+.codepane .cm-editor .cm-searchMatch-selected{outline:1px solid var(--warn)}
+.codepane .cm-editor .cm-button,.codepane .cm-editor .cm-textfield{background:var(--lift);border:1px solid var(--edge);color:var(--ink)}
+.codepane .cm-editor .cm-button:hover{background:var(--hover)}
+.codepane .cm-editor .cm-searchMatch .cm-selectionMatch{background:none}
 .codepane .cm-search button{display:inline-flex}
 .inspector{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
 .inspector .docbar{font-size:12px}
