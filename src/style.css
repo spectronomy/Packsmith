@@ -346,6 +346,7 @@ dialog p{line-height:1.55;color:color-mix(in srgb,var(--ink) 81.5%,var(--bg));wh
 dialog p:empty{display:none}
 dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:12px/1.6 Consolas,monospace;background:color-mix(in srgb,var(--ink) 0.5%,var(--bg));border-radius:10px;padding:12px;max-height:35vh;overflow:auto;color:color-mix(in srgb,var(--ink) 82.9%,var(--bg))}
 dialog:has(.library){width:580px}
+dialog:has(>pre){width:640px}
 dialog .find input{width:100%;margin:0}
 dialog .library{background:none}
 dialog .local{flex:auto;max-height:45vh;padding:8px 0}
