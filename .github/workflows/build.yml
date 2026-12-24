@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - run: npm ci --no-fund --no-audit
+      - run: npm test
+      - run: ./build.ps1
+      - name: Start the finished program
+        run: |
+          $p = Start-Process ../Release/Pixlama.exe --help -PassThru -Wait
+          if ($p.ExitCode) { throw "Exit code $($p.ExitCode)" }
+          Get-Content ../Release/Pixlama.exe.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Pixlama
+          path: |
+            Release/Pixlama.exe
+            Release/Pixlama.exe.sha256
+          if-no-files-found: error

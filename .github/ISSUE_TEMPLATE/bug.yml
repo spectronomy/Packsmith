@@ -1,0 +1,29 @@
+name: Something is broken
+description: Pixlama crashes, shows the wrong thing or exports a bad pack
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, and what did you expect to see? A picture helps a lot. Можно писать на русском.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pixlama version
+      description: Settings → Updates
+      placeholder: 0.8.1
+    validations:
+      required: true
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version you picked
+      placeholder: "26.4"
+  - type: input
+    id: pack
+    attributes:
+      label: Link to the pack
+      description: If it happens with one pack only
