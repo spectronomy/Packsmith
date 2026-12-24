@@ -12,14 +12,14 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <DebugType>none</DebugType>
-    <Version>0.7.2</Version>
+    <Version>0.8.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58" />
-    <EmbeddedResource Include="node_modules/@fontsource-variable/geist/files/*-wght-normal.woff2" LogicalName="Packsmith.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="node_modules/@fontsource-variable/pixelify-sans/files/*-wght-normal.woff2" LogicalName="Packsmith.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2" LogicalName="Packsmith.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="skins/*.png" LogicalName="Packsmith.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="node_modules/@fontsource-variable/geist/files/*-wght-normal.woff2" LogicalName="Pixlama.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="node_modules/@fontsource-variable/pixelify-sans/files/*-wght-normal.woff2" LogicalName="Pixlama.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2" LogicalName="Pixlama.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="skins/*.png" LogicalName="Pixlama.%(Filename)%(Extension)" />
     <EmbeddedResource Include="index.html;bundle.js;style.css;credits.txt"/>
   </ItemGroup>
 </Project>

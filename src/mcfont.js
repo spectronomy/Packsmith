@@ -39,7 +39,7 @@ function writer(){
 }
 const sum=bytes=>{let s=0;for(let i=0;i<bytes.length;i+=4)s=s+((bytes[i]<<24)|(bytes[i+1]<<16)|(bytes[i+2]<<8)|(bytes[i+3]|0))>>>0;return s>>>0}
 
-export function ttf(map,family='Packsmith Pixel'){
+export function ttf(map,family='Pixlama Pixel'){
  const codes=[...map.keys()].sort((a,b)=>a-b),list=[{rects:[],advance:4},...codes.map(c=>map.get(c))]
  const glyf=writer(),loca=[],hmtx=writer()
  let box=[0,0,0,0],maxPoints=0,maxContours=0,advMax=0,total=0

@@ -60,7 +60,7 @@ export function metadata(original,description,format,missing=false){
  const m=structuredClone(original||{pack:{}})
  if(!m.pack||typeof m.pack!=='object')throw Error(tr("Не удалось прочитать pack.mcmeta"))
  if(description!==undefined)m.pack.description=description
- if(missing&&description===undefined)m.pack.description='Packsmith'
+ if(missing&&description===undefined)m.pack.description='Pixlama'
  if(format){
   const n=Number(format)
   if(!Number.isInteger(n)||n<1||n>99999)throw Error(tr("Укажите целый номер формата"))
@@ -119,7 +119,7 @@ export function buildExport(pack,draft,info,game,icon,esc,options,dirty,mixed,fo
  const colorNames=[tr("Чёрный"),tr("Тёмно-синий"),tr("Тёмно-зелёный"),tr("Бирюзовый"),tr("Тёмно-красный"),tr("Фиолетовый"),tr("Золотой"),tr("Серый"),tr("Тёмно-серый"),tr("Синий"),tr("Зелёный"),tr("Голубой"),tr("Красный"),tr("Розовый"),tr("Жёлтый"),tr("Белый")]
  return '<div id="exportBody" class="'+(form?'packForm':'')+'">'+
  '<div class="packPreview"><div id="iconPreview"></div><div class="space"><strong id="namePreview"></strong><div id="descPreview"></div></div></div>'+
- ('<div class="exportRow"><label class="space">'+tr("Имя пака")+'<input id="outname" maxlength="130" value="')+esc(draft.name??'Packsmith Custom')+'"></label><button data-a="icon" class="soft">'+icon('Image')+(' '+tr("Иконка PNG")+'</button></div>')+
+ ('<div class="exportRow"><label class="space">'+tr("Имя пака")+'<input id="outname" maxlength="130" value="')+esc(draft.name??'Pixlama Custom')+'"></label><button data-a="icon" class="soft">'+icon('Image')+(' '+tr("Иконка PNG")+'</button></div>')+
  ('<div class="fieldTitle">'+tr("Описание")+'<span class="space"></span><button id="resetDesc">'+(form?.create?tr("Очистить"):tr("Как в основном паке"))+'</button></div>')+
  '<div class="rich"><div class="formatBar">'+tool('bold','Bold',tr("Жирный · Ctrl+B"))+tool('italic','Italic',tr("Курсив · Ctrl+I"))+tool('underline','Underline',tr("Подчеркнуть · Ctrl+U"))+tool('strikeThrough','Strikethrough',tr("Зачеркнуть"))+'<i class="line"></i>'+tool('removeFormat','RemoveFormatting',tr("Убрать оформление"))+('<div class="space"></div><label class="customColor" title="'+tr("Свой цвет")+'">')+icon('Palette')+('<input type="color" id="rgb" aria-label="'+tr("Свой цвет")+'" value="#ffaa00"></label></div>')+
  '<div class="swatches">'+Object.values(palette).map((c,i)=>'<button data-ink="'+c+'" style="--ink-sample:'+c+'" aria-label="'+colorNames[i]+'" title="'+colorNames[i]+'"></button>').join('')+'</div>'+

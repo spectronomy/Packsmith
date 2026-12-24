@@ -8,7 +8,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using J=System.Text.Json.JsonElement;
 
-namespace Packsmith;
+namespace Pixlama;
 static class Ui{
  public static string Language {get;set;}="ru";
  public static void Load(string root){
@@ -27,6 +27,7 @@ partial class Window:Form{
   Application.Run(new Window());
  }
  [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int l);
+ // Pixlama was called Packsmith until 0.8.0: the data folder, page origin and .packsmith files keep the old name so nothing saved is lost
  static readonly string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Packsmith");
  readonly string mc=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),".minecraft");
  const string origin="https://packsmith.local/";
@@ -37,9 +38,9 @@ partial class Window:Form{
  Dictionary<string,int> formats=new();
  string Auto=>Path.Combine(home,"last.packsmith");
  static string Str(J j,string k)=>j.TryGetProperty(k,out var v)?v.GetString():null;
- static Stream Resource(string file)=>Assembly.GetExecutingAssembly().GetManifestResourceStream("Packsmith."+file);
+ static Stream Resource(string file)=>Assembly.GetExecutingAssembly().GetManifestResourceStream("Pixlama."+file);
  public Window(){
-  Text="Packsmith"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+  Text="Pixlama"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   BackColor=web.DefaultBackgroundColor;MinimumSize=new(930,610); Size=new(1420,910);
   StartPosition=FormStartPosition.CenterScreen;
   WindowState=FormWindowState.Maximized;
@@ -58,7 +59,7 @@ partial class Window:Form{
    var json=await core.ExecuteScriptAsync("window.pendingWorkspace?.()").WaitAsync(TimeSpan.FromSeconds(4));
    if(json.StartsWith("{"))Atomic(Auto,json);
   }catch(Exception ex){
-   if(MessageBox.Show(this,Ui.T("Не удалось обновить автосохранение. Закрыть программу?\n","Could not update the autosave. Close Packsmith?\n")+ex.Message,"Packsmith",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes){closing=false;return;}
+   if(MessageBox.Show(this,Ui.T("Не удалось обновить автосохранение. Закрыть программу?\n","Could not update the autosave. Close Pixlama?\n")+ex.Message,"Pixlama",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes){closing=false;return;}
   }
   flushed=true;BeginInvoke(new Action(Close));
  }
@@ -110,7 +111,7 @@ partial class Window:Form{
     }catch(Exception ex){if(!IsDisposed)core.PostWebMessageAsJson(JsonSerializer.Serialize(new{seq,error=ex.Message}));}
    };
    core.Navigate(origin);
-  }catch(Exception ex){MessageBox.Show(Ui.T("Ошибка запуска Packsmith. Проверьте Microsoft Edge WebView2 Runtime.\n","Could not start Packsmith. Check the Microsoft Edge WebView2 Runtime.\n")+ex.Message);Close();}
+  }catch(Exception ex){MessageBox.Show(Ui.T("Ошибка запуска Pixlama. Проверьте Microsoft Edge WebView2 Runtime.\n","Could not start Pixlama. Check the Microsoft Edge WebView2 Runtime.\n")+ex.Message);Close();}
  }
  string Lang(string v){
   try{
@@ -292,7 +293,7 @@ partial class Window:Form{
   case "save":case "auto":{
    string dest=Auto;
    if(op=="save"){
-    using var d=new SaveFileDialog{Filter="Packsmith|*.packsmith",DefaultExt="packsmith",FileName=Ui.T("Мой проект.packsmith","My project.packsmith")};
+    using var d=new SaveFileDialog{Filter="Pixlama|*.packsmith",DefaultExt="packsmith",FileName=Ui.T("Мой проект.packsmith","My project.packsmith")};
     if(d.ShowDialog(this)!=DialogResult.OK)return null;dest=d.FileName;
     if(!dest.EndsWith(".packsmith",StringComparison.OrdinalIgnoreCase))throw new IOException(Ui.T("Нужно расширение .packsmith","The .packsmith extension is required."));
    }
@@ -301,7 +302,7 @@ partial class Window:Form{
   case "load":case "resume":case "recent":{
    string src=Auto;
    if(op=="load"){
-    using var d=new OpenFileDialog{Filter="Packsmith|*.packsmith"};
+    using var d=new OpenFileDialog{Filter="Pixlama|*.packsmith"};
     if(d.ShowDialog(this)!=DialogResult.OK)return null;src=d.FileName;
    }
    if(op=="recent")src=Recent().First(p=>p==Str(q,"path"));

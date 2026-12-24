@@ -30,13 +30,13 @@ export function createCatalog({rpc,esc,icon,options,channel}){
   try{
    const names=await rpc('saved')
    if(!win.open||generation!==gen)return
-   body(names.map((n,i)=>'<div class="savedrow">'+icon('FileArchive',19)+'<div class="ellipsis space" title="'+esc(n)+'">'+esc(n)+'</div><button class="soft" data-saved="'+i+('">'+tr("Добавить")+'</button></div>')).join('')||message(tr("Здесь будут ZIP, скачанные через Packsmith.")))
+   body(names.map((n,i)=>'<div class="savedrow">'+icon('FileArchive',19)+'<div class="ellipsis space" title="'+esc(n)+'">'+esc(n)+'</div><button class="soft" data-saved="'+i+('">'+tr("Добавить")+'</button></div>')).join('')||message(tr("Здесь будут ZIP, скачанные через Pixlama.")))
    for(const b of win.querySelectorAll('[data-saved]'))b.onclick=()=>done(names[b.dataset.saved])
   }catch(e){retry(e)}
  }
  function curse(){
   setTab('curse')
-  body('<div class="cfIntro">'+icon('curseforge',30)+('<h3>'+tr("Ресурс-паки CurseForge")+'</h3><p>'+tr("Официальная страница откроется в отдельном окне Packsmith. Выберите пак, откройте нужную версию и нажмите Download.")+'</p><p>'+tr("После проверки ZIP появится в загрузках и откроется в редакторе.")+'</p>')+action('browse','ArrowRight',tr("Открыть CurseForge"),'primary')+'</div>')
+  body('<div class="cfIntro">'+icon('curseforge',30)+('<h3>'+tr("Ресурс-паки CurseForge")+'</h3><p>'+tr("Официальная страница откроется в отдельном окне Pixlama. Выберите пак, откройте нужную версию и нажмите Download.")+'</p><p>'+tr("После проверки ZIP появится в загрузках и откроется в редакторе.")+'</p>')+action('browse','ArrowRight',tr("Открыть CurseForge"),'primary')+'</div>')
   foot(('<span>'+tr("Поддерживаются ZIP для Java до 512 МБ")+'</span>'))
  }
  async function icons(rows,gen){

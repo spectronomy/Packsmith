@@ -7,11 +7,11 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using J=System.Text.Json.JsonElement;
 
-namespace Packsmith;
+namespace Pixlama;
 partial class Window {
  const long MaxDownload=512L*1024*1024;
  static readonly HttpClient net=new(new HttpClientHandler{AllowAutoRedirect=false,AutomaticDecompression=DecompressionMethods.All}){
-  Timeout=TimeSpan.FromSeconds(35),DefaultRequestHeaders={{"User-Agent","Packsmith/"+Current+" (Windows desktop; Minecraft Java resource pack editor)"}}
+  Timeout=TimeSpan.FromSeconds(35),DefaultRequestHeaders={{"User-Agent","Pixlama/"+Current+" (Windows desktop; Minecraft Java resource pack editor)"}}
  };
  string LibraryPath=>Path.Combine(home,"Downloads");
  string Downloads {get{
@@ -75,7 +75,7 @@ partial class Window {
   foreach(char c in Path.GetInvalidFileNameChars())s=s.Replace(c,'_');
   s=s.Trim().TrimEnd('.');
   if(s.Length>122)s=s[..122];
-  return Pack.Safe(s)?s:"Packsmith";
+  return Pack.Safe(s)?s:"Pixlama";
  }
  string[] Saved()=>Directory.Exists(Downloads)?new DirectoryInfo(Downloads).EnumerateFiles("*.zip").Where(f=>!f.Attributes.HasFlag(FileAttributes.ReparsePoint)).OrderByDescending(f=>f.LastWriteTimeUtc).Select(f=>f.Name).ToArray():[];
  async Task<string> AcceptZip(string tmp,string name,string expected=null){
@@ -126,7 +126,7 @@ partial class Window {
  }
  async Task<string> BrowseCurse(){
   Directory.CreateDirectory(Downloads);
-  using var form=new Form{Text="CurseForge  ·  Packsmith",Icon=Icon,Size=new Size(1190,810),StartPosition=FormStartPosition.CenterParent,BackColor=Color.FromArgb(25,25,25),MinimumSize=new(780,500)};
+  using var form=new Form{Text="CurseForge  ·  Pixlama",Icon=Icon,Size=new Size(1190,810),StartPosition=FormStartPosition.CenterParent,BackColor=Color.FromArgb(25,25,25),MinimumSize=new(780,500)};
   using var page=new WebView2{Dock=DockStyle.Fill,DefaultBackgroundColor=form.BackColor,AllowExternalDrop=false};
   var bar=new FlowLayoutPanel{Height=48,Dock=DockStyle.Top,Padding=new Padding(8,4,0,0),WrapContents=false};
   Button MakeButton(string t){

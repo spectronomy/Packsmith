@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Security.Cryptography;
 
-namespace Packsmith;
+namespace Pixlama;
 
 sealed class Pack : IDisposable {
  public string path, id, name;

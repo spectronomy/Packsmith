@@ -1,6 +1,10 @@
 import {tr,onLanguage} from './i18n.js'
 let updates
 onLanguage(()=>{updates=[
+ ['0.8.0',tr("Новое имя: Pixlama"),[
+  ['Sparkles',tr("Packsmith теперь Pixlama"),tr("Новое имя и логотип с ламой. Проекты, настройки и загрузки остались на месте.")],
+  ['Download',tr("Обновления как раньше"),tr("Программа обновляется сама. Файлы проектов по-прежнему имеют расширение .packsmith.")]
+ ]],
  ['0.7.2',tr("Мягче чёрная тема"),[
   ['Palette',tr("Чёрная тема стала мягче"),tr("Фон чуть светлее и ближе к серому, но темнее, чем в Тёмной теме.")]
  ]],
@@ -51,7 +55,7 @@ onLanguage(()=>{updates=[
  ]],
  ['0.4.5',tr("Плавный просмотр"),[['RotateCcw',tr("Вращение модели"),tr("Вращение учитывает частоту монитора. Неподвижные модели больше не требуют постоянной перерисовки.")]]],
  ['0.4.4',tr("Управление источниками"),[['Package',tr("Удаление из сравнения"),tr("Чтобы убрать пак из сравнения, нажмите на него правой кнопкой мыши и выберите «Убрать пак из сравнения».")]]],
- ['0.4.3',tr("Умная замена"),[['Box',tr("Перенос геометрии"),tr("При переносе текстуры Packsmith учитывает отличия геометрии и развёртки модели.")]]],
+ ['0.4.3',tr("Умная замена"),[['Box',tr("Перенос геометрии"),tr("При переносе текстуры Pixlama учитывает отличия геометрии и развёртки модели.")]]],
  ['0.4.2',tr("Версии Java"),[['CloudDownload',tr("Загрузка клиента"),tr("Клиенты Minecraft можно скачивать из списка версий.")]]],
  ['0.4.1',tr("Темы"),[['Palette',tr("Выбор оформления"),tr("В настройках появились обновлённые образцы тем.")]]]
 ]})
@@ -89,5 +93,5 @@ export function welcome({esc,btn,icon,info,p}){
  const recent=(info.recent||[]).map((path,i)=>'<button data-a="recent" data-n="'+i+'">'+icon('FolderOpen',18)+'<span class="space ellipsis">'+esc(path.split('\\').pop().replace(/\.packsmith$/i,''))+'<small class="ellipsis">'+esc(path)+'</small></span>'+icon('ChevronRight',14)+'</button>').join('')
  const resume=p||info.last?'<button data-a="'+(p?'build':'resume')+'" class="continue">'+icon('History',19)+'<span class="space ellipsis">'+(p?tr("Вернуться в проект"):tr("Продолжить работу"))+'<small class="ellipsis">'+esc(p?.name||info.lastName||tr("Последнее автосохранение"))+'</small></span>'+icon('ArrowRight')+'</button>':''
  return ('<div class="welcome"><div><h2>'+tr("Проекты")+'</h2>')+resume+'<div class="recents">'+recent+'</div><div class="welcomeLinks">'+btn('load','FolderOpen',tr("Открыть проект"),'','soft')+btn('template','FilePlus',tr("Создать ресурс-пак"))+'</div></div>'+
- '<div class="releaseLink"><div class="flex">'+icon('BookOpen')+'<b>Packsmith <span class="releaseVersion">'+esc(info.app)+'</span></b></div><h2>'+updates[0][1]+('</h2><p>'+tr("Создайте свой пак или перенесите в него целый источник.")+'</p>')+btn('changes','History',tr("Журнал изменений"))+'</div></div>'
+ '<div class="releaseLink"><div class="flex">'+icon('BookOpen')+'<b>Pixlama <span class="releaseVersion">'+esc(info.app)+'</span></b></div><h2>'+updates[0][1]+('</h2><p>'+tr("Создайте свой пак или перенесите в него целый источник.")+'</p>')+btn('changes','History',tr("Журнал изменений"))+'</div></div>'
 }

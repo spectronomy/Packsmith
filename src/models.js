@@ -21,13 +21,13 @@ export function prep(p){
  }
  return p
 }
-// A texture drawn in Packsmith: edits[k]='paint:<id>', the PNG is served from /paint/<id>.png
+// A texture drawn in Pixlama: edits[k]='paint:<id>', the PNG is served from /paint/<id>.png
 const painted=new Map()
 // generated models (edits[k]='paint:<id>' on a .json key): text kept here, loaded from /paint/<id>.json when a project opens
 export const generated=new Map()
 export function paintPack(id,k){
  const key=id+'|'+k,model=k.endsWith('.json')||k.endsWith('.mcmeta')
- if(!painted.has(key))painted.set(key,{id,get name(){return model?'Packsmith JSON':tr("Рисунок Packsmith")},path:'',vanilla:false,keys:[k],index:new Map([[k,0]]),sizes:[0],crc:[id],data:{},links:new Map(),json:x=>x===k&&model?generated.get(id.slice(6))??null:null,image:x=>x===k&&!model?'/paint/'+id.slice(6)+'.png':''})
+ if(!painted.has(key))painted.set(key,{id,get name(){return model?'Pixlama JSON':tr("Рисунок Pixlama")},path:'',vanilla:false,keys:[k],index:new Map([[k,0]]),sizes:[0],crc:[id],data:{},links:new Map(),json:x=>x===k&&model?generated.get(id.slice(6))??null:null,image:x=>x===k&&!model?'/paint/'+id.slice(6)+'.png':''})
  return painted.get(key)
 }
 // a model with its inherited elements and textures inlined, as pack p resolves it

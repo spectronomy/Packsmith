@@ -1,6 +1,6 @@
 {
-  "name": "packsmith",
-  "version": "0.7.2",
+  "name": "pixlama",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {

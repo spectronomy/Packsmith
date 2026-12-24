@@ -96,7 +96,7 @@ function loadMcFont(){
    const g=document.createElement('canvas').getContext('2d',{willReadFrequently:true});g.canvas.width=img.width;g.canvas.height=img.height;g.drawImage(img,0,0)
    return {chars:p.chars,ascent:p.ascent,height:p.height,width:img.width,heightPx:img.height,data:g.getImageData(0,0,img.width,img.height).data}
   }))
-  const face=new FontFace('Packsmith Pixel',ttf(glyphs(sheets.filter(Boolean))))
+  const face=new FontFace('Pixlama Pixel',ttf(glyphs(sheets.filter(Boolean))))
   await face.load();document.fonts.add(face);document.documentElement.dataset.mc=r.version;return r.version
  }).catch(e=>{console.error(e);return null})
 }
@@ -338,7 +338,7 @@ function home(){
  rpc('recents').then(recent=>{info.recent=recent;if(!$('#home').hidden&&$('.welcome')&&!$('.welcome').hidden)$('.welcome').outerHTML=welcome({esc,btn,icon,info,p:main()})})
  $('#viewport').hidden=true
  $('main').hidden=true;$('#home').hidden=false
- $('#home').innerHTML='<aside class="nav"><div class="group">Packsmith</div>'+btn('home','House',tr("Главная"),'','on')+btn('local','Boxes',tr("Ресурс-паки")) +btn('online','modrinth','Modrinth','','store mr')+btn('curse','curseforge','CurseForge','','store cf')+btn('downloads','Download',tr("Загрузки"))+('<div class="group">'+tr("С диска")+'</div>')+btn('zip','FileArchive',tr("Выбрать ZIP"))+btn('folder','FolderPlus',tr("Выбрать папку"))+('<div class="group">'+tr("Инструменты")+'</div>')+btn('commands','Search',tr("Все команды"))+btn('changes','History',tr("Что нового"))+'<span class="space"></span>'+btn('settings','Settings',tr("Настройки"))+btn('help','BookOpen',tr("Справка"))+'<div class="meta">Packsmith '+esc(info.app||'')+'</div></aside>'+
+ $('#home').innerHTML='<aside class="nav"><div class="group">Pixlama</div>'+btn('home','House',tr("Главная"),'','on')+btn('local','Boxes',tr("Ресурс-паки")) +btn('online','modrinth','Modrinth','','store mr')+btn('curse','curseforge','CurseForge','','store cf')+btn('downloads','Download',tr("Загрузки"))+('<div class="group">'+tr("С диска")+'</div>')+btn('zip','FileArchive',tr("Выбрать ZIP"))+btn('folder','FolderPlus',tr("Выбрать папку"))+('<div class="group">'+tr("Инструменты")+'</div>')+btn('commands','Search',tr("Все команды"))+btn('changes','History',tr("Что нового"))+'<span class="space"></span>'+btn('settings','Settings',tr("Настройки"))+btn('help','BookOpen',tr("Справка"))+'<div class="meta">Pixlama '+esc(info.app||'')+'</div></aside>'+
  '<section class="library">'+welcome({esc,btn,icon,info,p:main()})+'<div class="libraryTop"><div><div class="crumb">'+icon('Folder',14)+'.minecraft '+icon('ChevronRight',12)+(' resourcepacks</div><h1>'+tr("Ресурс-паки")+' <span id="count"></span></h1></div><div class="space"></div>')+searchField()+'<div class="switch">'+btn('cardsview','LayoutGrid','',tr("Сетка"),libraryMode==='grid'?'on':'')+btn('listview','List','',tr("Список"),libraryMode==='list'?'on':'')+'</div></div><div class="local"></div><div class="homebar"><span id="selection" class="ellipsis"></span><span class="space"></span>'+btn('import','',tr("Открыть"),'','primary',true)+'</div></section>'
  initLibrary();header();adaptSearch()
 }
@@ -971,7 +971,7 @@ async function packForm(create){
  let parent=''
  const form={create,choices,
   starter:create?'<div class="space">'+tr("Начальная категория")+'<select id="starter">'+options({all:tr("Все ресурсы"),block:tr("Блоки"),item:tr("Предметы"),model:tr("Модели JSON")},'all')+'</select></div>':'',
-  foot:create?'<div class="packParent"><button class="soft" id="parentPick">'+icon('FolderOpen',15)+tr("Папка проекта")+'</button><span class="ellipsis">'+tr("Автоматически · Packsmith")+'</span></div>':'',
+  foot:create?'<div class="packParent"><button class="soft" id="parentPick">'+icon('FolderOpen',15)+tr("Папка проекта")+'</button><span class="ellipsis">'+tr("Автоматически · Pixlama")+'</span></div>':'',
   note:v=>v&&v!=='manual'&&!info.versions.includes(v)?tr("Клиент будет загружен для предпросмотра."):create?tr("Создаётся пустой пак. Ванильные ресурсы не попадут в экспорт."):tr("Свойства сохраняются в проекте и применяются при экспорте.")
  }
  const title=create?tr("Создать ресурс-пак"):tr("Свойства проекта")
@@ -1203,7 +1203,7 @@ async function act(a,b){
  case 'updCheck':checkUpdate(true);break
  case 'updInstall':$('#update').hidden=false;dlg.close();installUpdate();break
  case 'updLater':if(upd.state!=='loading'&&upd.state!=='restart'){$('#update').hidden=true;if(upd.version)localStorage.setItem('skipUpdate',upd.version)}break
- case 'help':await modal('Packsmith · Java Edition',('<p>'+tr("Создайте проект из ZIP или папок. Через «Загрузить» доступны Modrinth, CurseForge и ранее скачанные архивы. Добавьте основной пак, а затем источники. Выберите ресурс слева и вариант внизу. ПКМ открывает действия. Для нескольких файлов используйте Ctrl или Shift. Либо откройте «Папки», выберите папку и нажмите значок галочки рядом с ней. Отметьте файлы и нажмите «Перенести».")+'</p><p>'+tr("Раздел «Состояния блоков» показывает формы из локального клиента с текстурами паков. Для переноса всех связанных ресурсов используйте «С моделью и связями».")+'</p><p>'+tr("Ctrl+T дублирует вид, Alt+клик открывает ресурс во вкладке, Ctrl+W её закрывает. В JSON и рисовании Ctrl+Enter применяет правки к сборке. Все команды доступны через Ctrl+Shift+P.")+'</p><p>'+tr("Проект хранит пути к исходникам. Не перемещайте их до экспорта. Ctrl+S сохраняет проект, Ctrl+E собирает готовый пак. «Продолжить работу» на главной восстанавливает все открытые проекты, вкладки и черновики.")+'</p><p>'+tr("Вид в игре может отличаться. Динамические модели, правила модов, шейдеры и смена формата версии не эмулируются.")+'</p>'),tr("Закрыть"),'');break
+ case 'help':await modal('Pixlama · Java Edition',('<p>'+tr("Создайте проект из ZIP или папок. Через «Загрузить» доступны Modrinth, CurseForge и ранее скачанные архивы. Добавьте основной пак, а затем источники. Выберите ресурс слева и вариант внизу. ПКМ открывает действия. Для нескольких файлов используйте Ctrl или Shift. Либо откройте «Папки», выберите папку и нажмите значок галочки рядом с ней. Отметьте файлы и нажмите «Перенести».")+'</p><p>'+tr("Раздел «Состояния блоков» показывает формы из локального клиента с текстурами паков. Для переноса всех связанных ресурсов используйте «С моделью и связями».")+'</p><p>'+tr("Ctrl+T дублирует вид, Alt+клик открывает ресурс во вкладке, Ctrl+W её закрывает. В JSON и рисовании Ctrl+Enter применяет правки к сборке. Все команды доступны через Ctrl+Shift+P.")+'</p><p>'+tr("Проект хранит пути к исходникам. Не перемещайте их до экспорта. Ctrl+S сохраняет проект, Ctrl+E собирает готовый пак. «Продолжить работу» на главной восстанавливает все открытые проекты, вкладки и черновики.")+'</p><p>'+tr("Вид в игре может отличаться. Динамические модели, правила модов, шейдеры и смена формата версии не эмулируются.")+'</p>'),tr("Закрыть"),'');break
  }
 }
 document.addEventListener('click',e=>{
@@ -1411,7 +1411,7 @@ function paintUpdate(){
  if(row)row.outerHTML=updateRow()
  if(card.hidden||!upd.version)return
  const notes=releaseLines(upd.notes,locale).slice(0,4)
- card.innerHTML='<div class="updHead">'+icon('Sparkles',16)+'<b>Packsmith '+esc(upd.version)+('</b><span>'+tr("сейчас")+' ')+esc(upd.current)+('</span><button data-a="updLater" aria-label="'+tr("Позже")+'">')+icon('X',15)+'</button></div>'+
+ card.innerHTML='<div class="updHead">'+icon('Sparkles',16)+'<b>Pixlama '+esc(upd.version)+('</b><span>'+tr("сейчас")+' ')+esc(upd.current)+('</span><button data-a="updLater" aria-label="'+tr("Позже")+'">')+icon('X',15)+'</button></div>'+
   (notes.length?'<ul>'+notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+
   (upd.error?'<p class="updErr">'+esc(upd.error)+'</p>':'')+
   (upd.state==='loading'||upd.state==='restart'?'<div class="updBar"><i style="--p:'+(upd.state==='restart'?1:upd.done||0)+'"></i></div><p class="updNote">'+updateStatus()+'</p>':
@@ -1420,7 +1420,7 @@ function paintUpdate(){
 function updateRow(){
  const remote=!!upd.version,version=upd.version||info.app
  const locked=['checking','loading','restart'].includes(upd.state)
- return '<section class="updateRow"><div class="versionPanel"><div class="updateSymbol">'+icon(remote?'Download':'Package',32)+'</div><div class="space"><strong>Packsmith <b class="releaseVersion">'+esc(version)+'</b></strong>'+
+ return '<section class="updateRow"><div class="versionPanel"><div class="updateSymbol">'+icon(remote?'Download':'Package',32)+'</div><div class="space"><strong>Pixlama <b class="releaseVersion">'+esc(version)+'</b></strong>'+
   '<small class="'+(upd.state==='none'?'upToDate':'')+'" role="status">'+(remote?tr("Установлена")+' '+esc(info.app)+' · ':'')+(updateStatus()||tr("Установлена"))+'</small></div>'+
   (upd.state==='ready'?btn('updInstall','Download',tr("Обновить"),'','primary'):'')+
   btn('updCheck','RefreshCw',remote?'':tr("Проверить"),tr("Проверить обновления"),'soft',locked)+'</div>'+

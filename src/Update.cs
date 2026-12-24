@@ -6,23 +6,25 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace Packsmith;
-// Self-update from GitHub releases: the release must carry Packsmith.exe and Packsmith.exe.sha256
+namespace Pixlama;
+// Self-update from GitHub releases: the release must carry Pixlama.exe and Pixlama.exe.sha256.
+// Versions up to 0.7.2 look for Packsmith.exe under spectronomy/Packsmith, so releases carry that copy too
 partial class Window{
- const string Repo="spectronomy/Packsmith";
+ // the numeric id survives a repository rename
+ const string Latest="https://api.github.com/repositories/1499132901/releases/latest";
  // a property, not a field: Online.cs reads it from its own static initializer, and field order across partial files is undefined
  static Version Current=>Norm(Assembly.GetExecutingAssembly().GetName().Version);
  static readonly HttpClient updates=new(new HttpClientHandler{AllowAutoRedirect=true,MaxAutomaticRedirections=5}){
-  Timeout=TimeSpan.FromMinutes(15),DefaultRequestHeaders={{"User-Agent","Packsmith/"+Current+" (update check)"}}
+  Timeout=TimeSpan.FromMinutes(15),DefaultRequestHeaders={{"User-Agent","Pixlama/"+Current+" (update check)"}}
  };
  record Release(Version version,string exe,string sha,long size);
  Release pending;
  static bool justUpdated;
  static Version Norm(Version v)=>new(v.Major,v.Minor,Math.Max(0,v.Build));
- static bool Asset(string url)=>url!=null&&url.StartsWith("https://github.com/"+Repo+"/releases/download/",StringComparison.Ordinal);
+ static bool Asset(string url)=>url!=null&&Regex.IsMatch(url,"^https://github\\.com/spectronomy/(Pixlama|Packsmith)/releases/download/");
 
  async Task<object> CheckUpdate(){
-  using var req=new HttpRequestMessage(HttpMethod.Get,"https://api.github.com/repos/"+Repo+"/releases/latest");
+  using var req=new HttpRequestMessage(HttpMethod.Get,Latest);
   req.Headers.Accept.ParseAdd("application/vnd.github+json");
   using var reply=await updates.SendAsync(req);
   if(reply.StatusCode==HttpStatusCode.NotFound)return new{current=Current.ToString()};
@@ -34,8 +36,8 @@ partial class Window{
   foreach(var a in r.GetProperty("assets").EnumerateArray()){
    string name=Str(a,"name"),url=Str(a,"browser_download_url");
    if(!Asset(url))continue;
-   if(name=="Packsmith.exe"){exe=url;size=a.GetProperty("size").GetInt64();}
-   else if(name=="Packsmith.exe.sha256")sha=url;
+   if(name=="Pixlama.exe"){exe=url;size=a.GetProperty("size").GetInt64();}
+   else if(name=="Pixlama.exe.sha256")sha=url;
   }
   v=Norm(v);
   if(v<=Current||exe==null||sha==null||size<=0||size>MaxDownload){pending=null;return new{current=Current.ToString()};}
@@ -75,7 +77,7 @@ partial class Window{
    BeginInvoke(new Action(Close));
    return true;
   }catch(OperationCanceledException){throw new IOException(Ui.T("Загрузка отменена или истекло время ожидания.","Download canceled or timed out."));}
-  catch(UnauthorizedAccessException){throw new IOException(Ui.T("Нет прав на запись в папку Packsmith. Перенесите приложение в свою папку или скачайте релиз вручную.","Cannot write to the Packsmith folder. Move the app to a writable folder or download the release manually."));}
+  catch(UnauthorizedAccessException){throw new IOException(Ui.T("Нет прав на запись в папку Pixlama. Перенесите приложение в свою папку или скачайте релиз вручную.","Cannot write to the Pixlama folder. Move the app to a writable folder or download the release manually."));}
   finally{transfer=null;if(File.Exists(tmp))File.Delete(tmp);}
  }
 
