@@ -21,6 +21,8 @@ For anything bigger than a small fix, open an issue first so we can agree on it.
 
 GitHub runs the tests and builds the `.exe` for every pull request.
 
+Your changes are shared under the same [license](LICENSE) as Pixlama, and you keep the rights to them.
+
 ## Make a release
 
 This part is for the maintainer.

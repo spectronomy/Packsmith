@@ -106,9 +106,16 @@ The window is C# on .NET 8, everything inside it is plain JavaScript with three.
 
 [Open an issue](https://github.com/spectronomy/Pixlama/issues/new/choose). Russian and English are both fine.
 
-## Using the code
+## License
 
-The code is here so that anyone can read it and check it. There is no license yet, so please ask before you copy it into your own project. The libraries inside have their own licenses. You can read them in the program under View → Licenses.
+Pixlama is shared under the [Spectral Community License 1.0](LICENSE). In short:
+
+- Use it for anything, read the code, build it, change it and share it for free.
+- What you make with it is yours. That includes packs you sell.
+- If you share a copy, keep the license, credit Pixlama by Spectral with a link here and give people the source. Mark a changed version as unofficial.
+- To sell Pixlama or charge for access to it, get written permission first.
+
+The full text decides. The libraries inside have their own licenses. You can read them in the program under View → Licenses.
 
 <p align="center">
   <br>
