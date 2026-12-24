@@ -11,6 +11,3 @@ Get-Content node_modules/codemirror/LICENSE,node_modules/@codemirror/*/LICENSE,n
 if($LASTEXITCODE){throw "Build"}
 # checksum the auto-updater verifies before replacing the exe
 (Get-FileHash "../$Config/Pixlama.exe" -Algorithm SHA256).Hash.ToLower()+"  Pixlama.exe" | Set-Content "../$Config/Pixlama.exe.sha256" -Encoding ascii
-# same file under the old name: Packsmith 0.7.2 and older only update from it
-Copy-Item "../$Config/Pixlama.exe" "../$Config/Packsmith.exe" -Force
-(Get-FileHash "../$Config/Packsmith.exe" -Algorithm SHA256).Hash.ToLower()+"  Packsmith.exe" | Set-Content "../$Config/Packsmith.exe.sha256" -Encoding ascii

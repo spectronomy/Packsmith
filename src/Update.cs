@@ -7,8 +7,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Pixlama;
-// Self-update from GitHub releases: the release must carry Pixlama.exe and Pixlama.exe.sha256.
-// Versions up to 0.7.2 look for Packsmith.exe under spectronomy/Packsmith, so releases carry that copy too
+// Self-update from GitHub releases: the release must carry Pixlama.exe and Pixlama.exe.sha256
 partial class Window{
  // the numeric id survives a repository rename
  const string Latest="https://api.github.com/repositories/1499132901/releases/latest";
