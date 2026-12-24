@@ -23,12 +23,11 @@ export function applyPalette(root,key){
  root.style.setProperty('--fg',p.ink.slice(1).match(/../g).map(s=>parseInt(s,16)).join(' '))
 }
 
-// Small working-area mockups use the exact same swatches as the live window.
-function miniature(p){
- const vars=Object.entries(p).filter(([k])=>k!=='label').map(([k,v])=>'--sample-'+k+':'+v).join(';')
- return '<span class="miniUI" aria-hidden="true" style="'+vars+'"><i></i><i></i><i></i><i></i></span>'
+// A plain sketch of the window: side strip, one line of text, one button.
+function swatch(p){
+ return '<span class="swatch" aria-hidden="true" style="--s-bg:'+p.bg+';--s-ink:'+p.ink+';--s-accent:'+p.accent+'"><i></i><em><span></span><b></b></em></span>'
 }
 
 export function themeOptions(selected,icon){
- return ['dark','black','light','deepslate','forest','nether','end'].map(k=>[k,themes[k]]).map(([k,p])=>'<button data-a="theme" data-v="'+k+'" class="theme" aria-pressed="'+(k===selected)+'">'+miniature(p)+'<span class="themeTick">'+icon('Check',13)+'</span><span class="label">'+p.label+'</span></button>').join('')
+ return ['dark','black','light','deepslate','forest','nether','end'].map(k=>[k,themes[k]]).map(([k,p])=>'<button data-a="theme" data-v="'+k+'" class="theme" aria-pressed="'+(k===selected)+'">'+swatch(p)+'<span class="label">'+p.label+'<span class="themeTick">'+icon('Check',14)+'</span></span></button>').join('')
 }

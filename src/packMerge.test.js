@@ -58,5 +58,5 @@ test('update panel renders current features offline and prefers localized releas
  assert.deepEqual(releaseLines(notes,'en'),['New packs'])
  assert.deepEqual(releaseLines(notes,'ru'),['Свои паки'])
  assert.match(latestNotes(String,()=>'', '0.7.0','','ru'),/Перенос целого пака/)
- assert.match(latestNotes(String,()=>'', '0.7.1',notes,'en'),/New packs/)
+ assert.match(latestNotes(String,()=>'', '99.0.0',notes,'en'),/New packs/)
 })

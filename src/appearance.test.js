@@ -16,7 +16,7 @@ test('seven GUI previews include near-black with one active thumbnail',()=>{
   const html=themeOptions(key,icon)
   assert.equal(html.match(/aria-pressed="true"/g).length,1)
   assert.ok(html.includes('data-v="'+key+'" class="theme" aria-pressed="true"'))
-  assert.equal(html.match(/class="miniUI"/g).length,7)
+  assert.equal(html.match(/class="swatch"/g).length,7)
  }
 })
 test('black is near-black and all workspace surfaces are darker than dark',()=>{
@@ -42,9 +42,9 @@ test('text and action colors remain readable on panel backgrounds',()=>{
  }
 })
 test('each version starts collapsed and the current release is identified once',()=>{
- const html=changelog(String,{app:'0.7.0'},icon)
- assert.equal(html.match(/<summary>/g).length,14)
+ const html=changelog(String,{app:'0.7.1'},icon)
+ assert.equal(html.match(/<summary>/g).length,15)
  assert.doesNotMatch(html,/<details[^>]*\bopen\b/)
  assert.equal(html.match(/class="installed"/g).length,1)
- assert.match(html,/<details class="currentRelease"><summary><span class="releaseVersion">0\.7\.0<\/span>/)
+ assert.match(html,/<details class="currentRelease"><summary><span class="releaseVersion">0\.7\.1<\/span>/)
 })
