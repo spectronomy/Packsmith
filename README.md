@@ -1,4 +1,4 @@
-# Packsmith 0.7.1 для Windows x64
+# Packsmith 0.7.2 для Windows x64
 
 **English** — Click **English** on the home screen or go to **Настройки → Внешний вид → Язык интерфейса**. The language changes immediately and stays selected after you restart Packsmith.
 
@@ -111,7 +111,7 @@
 
 Выпуск новой версии: поднимите <Version> в src/Packsmith.csproj, соберите ./build.ps1 и создайте релиз с тегом vX.Y.Z, приложив Release/Packsmith.exe и Release/Packsmith.exe.sha256:
 
-    gh release create v0.7.1 ../Release/Packsmith.exe ../Release/Packsmith.exe.sha256 --title "Packsmith 0.7.1" --notes "- что изменилось"
+    gh release create v0.7.2 ../Release/Packsmith.exe ../Release/Packsmith.exe.sha256 --title "Packsmith 0.7.2" --notes "- что изменилось"
 
 ## Рисование
 

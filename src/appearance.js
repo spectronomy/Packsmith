@@ -8,7 +8,7 @@ onLanguage(()=>{themes={
  forest:    {label:tr("Лес"),       bg:'#0d1915',rail:'#10201b',panel:'#152820',stage:'#20372b',ink:'#e4f2e5',accent:'#9bdb91',link:'#a4e5ac',detail:'#f5c780'},
  nether:    {label:tr("Незер"),     bg:'#1d1017',rail:'#23131b',panel:'#2d1920',stage:'#402128',ink:'#ffece5',accent:'#ff8e72',link:'#ff9c83',detail:'#ffcb7c'},
  end:       {label:tr("Энд"),       bg:'#161126',rail:'#1d1530',panel:'#241c38',stage:'#30244c',ink:'#f1eaff',accent:'#c1a0ff',link:'#caafff',detail:'#f5abd9'},
- black:     {label:tr("Чёрная"),    bg:'#040405',rail:'#080809',panel:'#101011',stage:'#0a0a0c',ink:'#f3f3f4',accent:'#dedee1',link:'#b7caff',detail:'#d7bdfc'}
+ black:     {label:tr("Чёрная"),    bg:'#0c0c0d',rail:'#101011',panel:'#151517',stage:'#18181a',ink:'#f3f3f4',accent:'#dedee1',link:'#b7caff',detail:'#d7bdfc'}
 }})
 export let fonts
 onLanguage(()=>{fonts={all:tr("Пиксельный везде"),head:tr("Пиксельные заголовки"),sans:'Geist'}})
