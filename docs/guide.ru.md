@@ -1,10 +1,8 @@
-# Руководство Pixlama 0.8.2
+# Руководство Pixlama 0.8.3
 
 До версии 0.8.0 программа называлась Packsmith. Папка данных `%LOCALAPPDATA%\Packsmith` и расширение проектов `.packsmith` сохранили старое имя. Версии до 0.7.2 включительно сами не обновятся: скачайте Pixlama.exe из последнего релиза вручную.
 
-**English** — Click **English** on the home screen or go to **Настройки → Внешний вид → Язык интерфейса**. The language changes immediately and stays selected after you restart Pixlama.
-
-По умолчанию интерфейс на русском. Язык можно поменять на главной странице или в разделе «Настройки → Внешний вид». Содержимое ресурс-паков при этом не меняется.
+По умолчанию интерфейс на английском. Чтобы включить русский, нажмите **Русский** на главной странице или откройте **Settings → Appearance**. Язык меняется сразу и сохраняется после перезапуска. Если вы уже работали на русском до версии 0.8.3, он останется. Содержимое ресурс-паков при этом не меняется.
 
 Локальный редактор ресурс-паков Minecraft Java. Откройте Pixlama.exe. Программа использует установленный Microsoft Edge WebView2 Runtime. В комплект EXE входит .NET. Для трёхмерного просмотра нужен WebGL 2.
 
@@ -113,7 +111,7 @@
 
 Выпуск новой версии: поднимите <Version> в src/Pixlama.csproj, соберите ./build.ps1 и создайте релиз с тегом vX.Y.Z, приложив Release/Pixlama.exe и Release/Pixlama.exe.sha256:
 
-    gh release create v0.8.2 ../Release/Pixlama.exe ../Release/Pixlama.exe.sha256 --title "Pixlama 0.8.2" --notes "- что изменилось"
+    gh release create v0.8.3 ../Release/Pixlama.exe ../Release/Pixlama.exe.sha256 --title "Pixlama 0.8.3" --notes "- что изменилось"
 
 ## Рисование
 

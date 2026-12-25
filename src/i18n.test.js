@@ -9,8 +9,9 @@ import {changelog} from './welcome.js'
 import {buildExport} from './description.js'
 
 const icon=()=>''
-test('Russian default, English UI, unknown keys and round trip',()=>{
- assert.equal(locale,'ru')
+assert.equal(locale,'en') // what a new user sees
+setLanguage('ru')
+test('English UI, unknown keys and round trip',()=>{
  const old=themeOptions('dark',icon),wood=subcategories.block.map(r=>r[1])
  try{
   setLanguage('en')
@@ -19,7 +20,7 @@ test('Russian default, English UI, unknown keys and round trip',()=>{
   assert.equal(themes.dark.label,'Dark')
   assert.notDeepEqual(subcategories.block.map(r=>r[1]),wood)
   assert.doesNotMatch(themeOptions('dark',icon),/[а-яё]/i)
-  const log=changelog(String,{app:'0.8.2'},icon)
+  const log=changelog(String,{app:'0.8.3'},icon)
   assert.match(log,/English support/)
   assert.match(log,/Installed/)
   assert.doesNotMatch(log,/[а-яё]/i)

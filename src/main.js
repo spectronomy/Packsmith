@@ -125,7 +125,7 @@ function settingsSheet(){
  const items=Object.entries(prefs).filter(([, [sec]])=>sec===section).map(([k,[,label,opts]])=>group(label,Object.entries(opts).map(([v,l])=>'<button data-a="pref" data-k="'+k+'" data-v="'+v+'" class="'+(v===pref(k)?'on':'')+'" aria-pressed="'+(v===pref(k))+'">'+esc(l)+'</button>').join(''))).join('')
  let content=''
  if(settingsPage===0)content='<div class="languageRow"><span>'+tr("Язык интерфейса")+'</span><div class="segmented opts">'+
-   [['ru','Русский'],['en','English']].map(([v,label])=>'<button data-a="language" data-v="'+v+'" lang="'+v+'" class="'+(v===locale?'on':'')+'" aria-pressed="'+(v===locale)+'">'+label+'</button>').join('')+'</div></div>'+('<div class="settingTitle">'+tr("Тема")+'</div><div class="themes">')+themeOptions(t,icon)+'</div>'+
+   [['en','English'],['ru','Русский']].map(([v,label])=>'<button data-a="language" data-v="'+v+'" lang="'+v+'" class="'+(v===locale?'on':'')+'" aria-pressed="'+(v===locale)+'">'+label+'</button>').join('')+'</div></div>'+('<div class="settingTitle">'+tr("Тема")+'</div><div class="themes">')+themeOptions(t,icon)+'</div>'+
   group(tr("Шрифт интерфейса"),Object.entries(fonts).map(([k,l])=>'<button data-a="font" data-v="'+k+'" class="'+(k===f?'on':'')+'" aria-pressed="'+(k===f)+'">'+l+'</button>').join(''),'')+'<p class="fontSample">'+esc(fontNote(f))+'</p>'
  content+=items
  if(settingsPage===5)content=updateRow()
@@ -1187,7 +1187,7 @@ async function act(a,b){
   break
  }
  case 'pref':case 'prefReset':{
-  if(a==='prefReset'){if(!await confirmBox(tr("Сбросить настройки?"),tr("Тема, шрифт, иконки и остальные настройки вернутся к значениям по умолчанию."),tr("Сбросить")))return;for(const k of [...Object.keys(prefs),'theme','font','skin'])localStorage.removeItem(k);await changeLanguage('ru')}
+  if(a==='prefReset'){if(!await confirmBox(tr("Сбросить настройки?"),tr("Тема, шрифт, иконки и остальные настройки вернутся к значениям по умолчанию."),tr("Сбросить")))return;for(const k of [...Object.keys(prefs),'theme','font','skin'])localStorage.removeItem(k);await changeLanguage('en')}
   else localStorage.setItem(b.dataset.k,b.dataset.v)
   applyLook()
   const k=a==='pref'?b.dataset.k:''

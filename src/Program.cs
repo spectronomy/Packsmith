@@ -10,9 +10,10 @@ using J=System.Text.Json.JsonElement;
 
 namespace Pixlama;
 static class Ui{
- public static string Language {get;set;}="ru";
+ public static string Language {get;set;}="en";
  public static void Load(string root){
-  try{if(File.ReadAllText(Path.Combine(root,"language.txt")).Trim()=="en")Language="en";}
+  // until 0.8.3 Russian was the default and was not written down: whoever has already run the program keeps it
+  try{var file=Path.Combine(root,"language.txt");if(File.Exists(file)?File.ReadAllText(file).Trim()=="ru":Directory.Exists(Path.Combine(root,"WebView")))Language="ru";}
   catch(IOException){}catch(UnauthorizedAccessException){}
  }
  public static string T(string ru,string en)=>Language=="en"?en:ru;
@@ -67,6 +68,7 @@ partial class Window:Form{
   try{
    int yes=1,caption=0x161616;DwmSetWindowAttribute(Handle,20,ref yes,4);DwmSetWindowAttribute(Handle,35,ref caption,4);
    Directory.CreateDirectory(home);
+   if(!File.Exists(Path.Combine(home,"language.txt")))Atomic(Path.Combine(home,"language.txt"),Ui.Language);
    var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(home,"WebView"));
    await web.EnsureCoreWebView2Async(env);
    core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.IsStatusBarEnabled=false;

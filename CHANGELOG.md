@@ -2,6 +2,11 @@
 
 Files for every version are on the [releases page](https://github.com/spectronomy/Pixlama/releases).
 
+## 0.8.3 · December 26, 2026
+
+- Pixlama starts in English. If you already used it in Russian, it stays Russian.
+- Change the language on the home screen or in Settings.
+
 ## 0.8.2 · December 25, 2026
 
 - Pixlama has its own license, the [Spectral Community License 1.0](LICENSE). Use, change and share the program for free, and sell the packs you make with it.

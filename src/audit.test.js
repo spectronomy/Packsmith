@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {prep,lookup,generated} from './models.js'
 import {inspect,animationError,stackChanges,reverseIndex,rebasePlan,isolate,validateShape,textOf} from './audit.js'
+import {setLanguage} from './i18n.js'
+setLanguage('ru') // the checks below read Russian messages
 
 const a='assets/minecraft/',m=a+'models/block/board.json',p=a+'models/block/parent.json',f=a+'textures/block/wood.png',s=a+'blockstates/board.json'
 function pack(id,data={}){

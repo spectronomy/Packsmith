@@ -5,6 +5,8 @@ import {prep,lookup} from './models.js'
 import {modelContent,safeAssetPath} from './newAssets.js'
 import {folderIndex} from './workspace.js'
 import {releaseLines,latestNotes} from './welcome.js'
+import {setLanguage} from './i18n.js'
+setLanguage('ru') // the checks below read Russian messages
 
 const sword='assets/minecraft/textures/item/iron_sword.png',anim=sword+'.mcmeta'
 const block='assets/minecraft/textures/block/stone.png',sound='assets/mod/sounds/hit.ogg'

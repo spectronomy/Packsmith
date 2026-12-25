@@ -56,12 +56,11 @@ You can also find packs on Modrinth and CurseForge without leaving the program, 
 ## Get started
 
 1. Download [Pixlama.exe](https://github.com/spectronomy/Pixlama/releases/latest/download/Pixlama.exe). There is nothing to install, just open it.
-2. Click **English** on the home screen if you see Russian.
-3. Pick the pack you want to start from, then add the ones you want to take blocks from.
+2. Pick the pack you want to start from, then add the ones you want to take blocks from.
 
 You need 64-bit Windows and [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which Windows 11 already has. Pixlama is made for packs for Minecraft Java 1.20.1 and newer.
 
-Every button is explained in the [guide](docs/guide.ru.md). It is only in Russian for now.
+Every button is explained in the [guide](docs/guide.ru.md). It is only in Russian for now. The program itself speaks English and Russian: the switch is on the home screen.
 
 ## Is it safe?
 

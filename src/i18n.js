@@ -1,7 +1,7 @@
 import english from './english.json' with {type:'json'}
 
 // Only interface literals go through this dictionary. Resource text is always displayed as supplied.
-export let locale='ru'
+export let locale='en'
 const listeners=new Set()
 export function tr(key){
  return locale==='en'&&Object.hasOwn(english,key)?english[key]:key
