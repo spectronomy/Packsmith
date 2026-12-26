@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/spectronomy/Pixlama/releases/latest/download/Pixlama.exe"><img src="docs/images/download.png" alt="Скачать Pixlama для Windows" height="48"></a>
+  <a href="https://github.com/spectronomy/Pixlama/releases/latest/download/Pixlama.exe"><img src="docs/images/pages/button-downloadru.png" alt="Скачать Pixlama для Windows" height="48"></a>
   <a href="https://www.spectralmods.org/pixlama/docs"><img src="docs/images/pages/button-docsru.png" alt="Документация" height="48"></a>
   <a href="https://www.spectralmods.org/pixlama"><img src="docs/images/pages/button-websiteru.png" alt="Сайт" height="48"></a>
 </p>
