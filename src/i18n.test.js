@@ -20,7 +20,7 @@ test('English UI, unknown keys and round trip',()=>{
   assert.equal(themes.dark.label,'Dark')
   assert.notDeepEqual(subcategories.block.map(r=>r[1]),wood)
   assert.doesNotMatch(themeOptions('dark',icon),/[а-яё]/i)
-  const log=changelog(String,{app:'0.8.3'},icon)
+  const log=changelog(String,{app:'0.8.4'},icon)
   assert.match(log,/English support/)
   assert.match(log,/Installed/)
   assert.doesNotMatch(log,/[а-яё]/i)

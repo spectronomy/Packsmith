@@ -2,6 +2,12 @@
 
 Files for every version are on the [releases page](https://github.com/spectronomy/Pixlama/releases).
 
+## 0.8.4 · December 26, 2026
+
+- Fixed a bug: after the program was renamed, its data folder was still called `Packsmith`. It is now `%LOCALAPPDATA%\Pixlama`, and your projects, settings and downloads move there by themselves.
+- Projects are saved as `.pixlama` and recipes as `.pixlama.json`. Old `.packsmith` files still open.
+- A separate texture for one model goes to `pixlama/` inside the pack instead of `packsmith/`.
+
 ## 0.8.3 · December 26, 2026
 
 - Pixlama starts in English. If you already used it in Russian, it stays Russian.

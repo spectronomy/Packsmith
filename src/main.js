@@ -1033,7 +1033,7 @@ $('#packs').addEventListener('dragstart',e=>{
  if(!row||+row.dataset.pack===0){e.preventDefault();return}
  dragPack=packs[+row.dataset.pack]
  e.dataTransfer.effectAllowed='copy'
- e.dataTransfer.setData('application/x-packsmith-pack',dragPack.id)
+ e.dataTransfer.setData('application/x-pixlama-pack',dragPack.id)
  $('#packs [data-pack="0"]').classList.add('dropBase')
 })
 document.addEventListener('dragend',endPackDrag)

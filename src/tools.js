@@ -99,7 +99,7 @@ export function projectTools(api){
    vars={...obj?.textures,...vars}
    parent=obj?.parent?locate(obj.parent,'models'):''
   }
-  const ns=model.split('/')[1],base=ns+':'+(texture.includes('/textures/item/')?'item':'block')+'/packsmith/'+short(model)+'_'+short(texture)
+  const ns=model.split('/')[1],base=ns+':'+(texture.includes('/textures/item/')?'item':'block')+'/pixlama/'+short(model)+'_'+short(texture)
   let ref=base,n=1
   while(get(packs[0],locate(ref,'textures'))||packs.some(x=>x.index.has(locate(ref,'textures'))))ref=base+'_'+n++
   const file=locate(ref,'textures')

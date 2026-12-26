@@ -2,6 +2,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -21,15 +22,40 @@ static class Ui{
 
 partial class Window:Form{
  [STAThread] static void Main(string[] args){
+  AfterUpdate(args);
+  MoveHome();
   Ui.Load(home);
   if(Recipe.Run(args))return;
-  AfterUpdate(args);
   ApplicationConfiguration.Initialize();
   Application.Run(new Window());
  }
  [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int l);
- // Pixlama was called Packsmith until 0.8.0: the data folder, page origin and .packsmith files keep the old name so nothing saved is lost
- static readonly string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Packsmith");
+ // Pixlama was called Packsmith until 0.8.0, and its data folder until 0.8.4
+ static readonly string newHome=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Pixlama"),oldHome=Path.Combine(Path.GetDirectoryName(newHome),"Packsmith");
+ static string home=newHome;
+ static void MoveHome(){
+  // a rename moves everything or nothing. Files stay busy for a moment after an update, or while an old copy is open: then work in the old folder until the next start
+  for(int i=0;!Directory.Exists(newHome)&&Directory.Exists(oldHome);i++)
+   try{Directory.Move(oldHome,newHome);}
+   catch(Exception e) when(e is IOException||e is UnauthorizedAccessException){if(i==25){home=oldHome;return;}Thread.Sleep(200);}
+  string last=Path.Combine(newHome,"last.packsmith"),auto=Path.Combine(newHome,"last.pixlama");
+  try{if(File.Exists(last)&&!File.Exists(auto))File.Move(last,auto);}catch(Exception e) when(e is IOException||e is UnauthorizedAccessException){}
+ }
+ static string Moved(string p)=>p.StartsWith(oldHome+"\\",StringComparison.OrdinalIgnoreCase)&&!Path.Exists(p)&&Path.Exists(newHome+p[oldHome.Length..])?newHome+p[oldHome.Length..]:p;
+ // projects keep full pack paths, and a pack id is the hash of its path: after the move both change
+ static string Relocate(string text){
+  var root=JsonNode.Parse(text);var ids=new Dictionary<string,string>();
+  foreach(var w in new[]{root}.Concat(root["workspace"]?["others"]?.AsArray()??[]))
+   if(w["paths"] is JsonArray paths)for(int i=0;i<paths.Count;i++){
+    string p=(string)paths[i],n=Moved(p);
+    if(n!=p){paths[i]=n;ids[Pack.Hash(p)]=Pack.Hash(n);}
+   }
+  if(ids.Count==0)return text;
+  text=root.ToJsonString();
+  foreach(var (a,b) in ids)text=text.Replace(a,b);
+  return text;
+ }
+ // the page address is never shown and holds the saved settings, so it keeps the old name
  readonly string mc=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),".minecraft");
  const string origin="https://packsmith.local/";
  WebView2 web=new(){Dock=DockStyle.Fill,DefaultBackgroundColor=Color.FromArgb(22,22,22),AllowExternalDrop=true};
@@ -37,7 +63,7 @@ partial class Window:Form{
  ConcurrentDictionary<string,Pack> packs=new();
  Dictionary<string,string> versions=new();
  Dictionary<string,int> formats=new();
- string Auto=>Path.Combine(home,"last.packsmith");
+ string Auto=>Path.Combine(home,File.Exists(Path.Combine(home,"last.packsmith"))&&!File.Exists(Path.Combine(home,"last.pixlama"))?"last.packsmith":"last.pixlama");
  static string Str(J j,string k)=>j.TryGetProperty(k,out var v)?v.GetString():null;
  static Stream Resource(string file)=>Assembly.GetExecutingAssembly().GetManifestResourceStream("Pixlama."+file);
  public Window(){
@@ -178,7 +204,7 @@ partial class Window:Form{
    if(Directory.Exists(dest)||File.Exists(dest))throw new IOException(Ui.T("Такой путь уже существует","This path already exists"));
    var meta=q.GetProperty("meta").GetRawText();
    var icon=Str(q,"icon");
-   var stage=Path.Combine(parent,".packsmith-"+Guid.NewGuid().ToString("N"));
+   var stage=Path.Combine(parent,".pixlama-"+Guid.NewGuid().ToString("N"));
    Directory.CreateDirectory(stage);
    try{
     File.WriteAllText(Path.Combine(stage,"pack.mcmeta"),meta);
@@ -289,26 +315,26 @@ partial class Window:Form{
    Process.Start("explorer.exe","/select,\""+file+"\"");return true;
   }
   case "backupSession":{
-   string backup=Path.Combine(home,"recovery-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".packsmith");
+   string backup=Path.Combine(home,"recovery-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".pixlama");
    File.Copy(Auto,backup);return backup;
   }
   case "save":case "auto":{
    string dest=Auto;
    if(op=="save"){
-    using var d=new SaveFileDialog{Filter="Pixlama|*.packsmith",DefaultExt="packsmith",FileName=Ui.T("Мой проект.packsmith","My project.packsmith")};
+    using var d=new SaveFileDialog{Filter="Pixlama|*.pixlama",DefaultExt="pixlama",FileName=Ui.T("Мой проект.pixlama","My project.pixlama")};
     if(d.ShowDialog(this)!=DialogResult.OK)return null;dest=d.FileName;
-    if(!dest.EndsWith(".packsmith",StringComparison.OrdinalIgnoreCase))throw new IOException(Ui.T("Нужно расширение .packsmith","The .packsmith extension is required."));
+    if(!dest.EndsWith(".pixlama",StringComparison.OrdinalIgnoreCase))throw new IOException(Ui.T("Нужно расширение .pixlama","The .pixlama extension is required."));
    }
    Atomic(dest,q.GetProperty("project").GetRawText());if(op=="save")Remember(dest);return dest;
   }
   case "load":case "resume":case "recent":{
    string src=Auto;
    if(op=="load"){
-    using var d=new OpenFileDialog{Filter="Pixlama|*.packsmith"};
+    using var d=new OpenFileDialog{Filter="Pixlama|*.pixlama;*.packsmith"};
     if(d.ShowDialog(this)!=DialogResult.OK)return null;src=d.FileName;
    }
    if(op=="recent")src=Recent().First(p=>p==Str(q,"path"));
-   var state=JsonDocument.Parse(File.ReadAllText(src)).RootElement;
+   var state=JsonDocument.Parse(Relocate(File.ReadAllText(src))).RootElement;
    var paths=state.GetProperty("paths").Deserialize<string[]>();
    bool session=q.TryGetProperty("session",out var restore)&&restore.ValueKind==JsonValueKind.True;
    if(session&&state.TryGetProperty("workspace",out var workspace)){

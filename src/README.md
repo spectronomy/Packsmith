@@ -40,8 +40,8 @@ The page asks for everything by name (`op`): open a pack, read a file, export. `
 ## Things to know before you change something
 
 - **Edits don't touch the packs.** An edit is a pair "path → where to take the file from". Undo and redo keep lists of such pairs, and files are written only on export.
-- **Drawings are stored by hash** in `%LOCALAPPDATA%\Packsmith\paint`, so a project keeps only their id.
-- **Some old names stay on purpose.** The program was called Packsmith until 0.8.0. The data folder, the `https://packsmith.local/` origin and `.packsmith` files keep that name so nobody loses their projects.
+- **Drawings are stored by hash** in `%LOCALAPPDATA%\Pixlama\paint`, so a project keeps only their id.
+- **Some old names stay on purpose.** The program was called Packsmith until 0.8.0. The `https://packsmith.local/` origin keeps that name because the settings are stored under it. On start `MoveHome` renames the old data folder, and `Relocate` fixes pack paths in old projects. `.packsmith` files still open.
 - **Paths from packs are not trusted.** Send them through `Pack.Safe` in C# or `safeAssetPath` in JavaScript.
 - **Every new phrase needs both languages:** `tr("…")` plus a line in `english.json` in JavaScript, `Ui.T("…","…")` in C#.
 

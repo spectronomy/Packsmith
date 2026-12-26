@@ -81,7 +81,7 @@ Get-FileHash .\Pixlama.exe
 | `api.modrinth.com`, `cdn.modrinth.com` | Search and download packs | When you open Modrinth in the program |
 | `curseforge.com`, `forgecdn.net` | The CurseForge site in a separate window | When you open it |
 
-Pixlama itself has no account, no ads and no tracking code. CurseForge is the usual website, so it loads its own ads. The program doesn't need administrator rights and doesn't run anything from the packs you open. Its own files are in `%LOCALAPPDATA%\Packsmith` (Pixlama used to be called Packsmith).
+Pixlama itself has no account, no ads and no tracking code. CurseForge is the usual website, so it loads its own ads. The program doesn't need administrator rights and doesn't run anything from the packs you open. Its own files are in `%LOCALAPPDATA%\Pixlama`.
 
 [SECURITY.md](SECURITY.md) shows where each of these is in the code.
 

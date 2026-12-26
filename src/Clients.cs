@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Pixlama;
-// Release clients that are not installed: listed from Mojang's manifest, downloaded on first use to %LocalAppData%\Packsmith\clients
+// Release clients that are not installed: listed from Mojang's manifest, downloaded on first use to %LocalAppData%\Pixlama\clients
 partial class Window{
  const string Manifest="https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
  Dictionary<string,string> releases;

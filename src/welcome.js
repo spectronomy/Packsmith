@@ -1,6 +1,10 @@
 import {tr,onLanguage} from './i18n.js'
 let updates
 onLanguage(()=>{updates=[
+ ['0.8.4',tr("Исправлено старое имя папки"),[
+  ['FolderOpen',tr("Папка теперь называется Pixlama"),tr("Исправлена ошибка: после смены названия программы её папка с данными всё ещё называлась Packsmith. Проекты, настройки и загрузки переедут сами.")],
+  ['Save',tr("Проекты .pixlama"),tr("Новые проекты сохраняются с этим расширением. Старые .packsmith открываются как раньше.")]
+ ]],
  ['0.8.3',tr("Английский по умолчанию"),[
   ['Settings',tr("Первый запуск на английском"),tr("Новые пользователи сразу видят английский. Если вы уже работали на русском, он останется. Сменить язык можно на главной странице или в настройках.")]
  ]],
@@ -100,7 +104,7 @@ export function changelog(esc,info,icon){
  }).join('')+'</div>'
 }
 export function welcome({esc,btn,icon,info,p}){
- const recent=(info.recent||[]).map((path,i)=>'<button data-a="recent" data-n="'+i+'">'+icon('FolderOpen',18)+'<span class="space ellipsis">'+esc(path.split('\\').pop().replace(/\.packsmith$/i,''))+'<small class="ellipsis">'+esc(path)+'</small></span>'+icon('ChevronRight',14)+'</button>').join('')
+ const recent=(info.recent||[]).map((path,i)=>'<button data-a="recent" data-n="'+i+'">'+icon('FolderOpen',18)+'<span class="space ellipsis">'+esc(path.split('\\').pop().replace(/\.(pixlama|packsmith)$/i,''))+'<small class="ellipsis">'+esc(path)+'</small></span>'+icon('ChevronRight',14)+'</button>').join('')
  const resume=p||info.last?'<button data-a="'+(p?'build':'resume')+'" class="continue">'+icon('History',19)+'<span class="space ellipsis">'+(p?tr("Вернуться в проект"):tr("Продолжить работу"))+'<small class="ellipsis">'+esc(p?.name||info.lastName||tr("Последнее автосохранение"))+'</small></span>'+icon('ArrowRight')+'</button>':''
  return ('<div class="welcome"><div><h2>'+tr("Проекты")+'</h2>')+resume+'<div class="recents">'+recent+'</div><div class="welcomeLinks">'+btn('load','FolderOpen',tr("Открыть проект"),'','soft')+btn('template','FilePlus',tr("Создать ресурс-пак"))+'</div></div>'+
  '<div class="releaseLink"><div class="flex">'+icon('BookOpen')+'<b>Pixlama <span class="releaseVersion">'+esc(info.app)+'</span></b></div><h2>'+updates[0][1]+('</h2><p>'+tr("Создайте свой пак или перенесите в него целый источник.")+'</p>')+btn('changes','History',tr("Журнал изменений"))+'</div></div>'

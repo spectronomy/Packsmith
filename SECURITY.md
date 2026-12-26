@@ -23,10 +23,10 @@ The only programs Pixlama starts are File Explorer, to show you a file, and itse
 ## What it reads and writes
 
 - **Reads** `%APPDATA%\.minecraft`: installed versions, translations and your resource packs.
-- **Writes** `%LOCALAPPDATA%\Packsmith`: settings, autosave, drawings, downloaded packs and game versions. .NET unpacks its own libraries to `%TEMP%\.net\Pixlama`.
+- **Writes** `%LOCALAPPDATA%\Pixlama`: settings, autosave, drawings, downloaded packs and game versions. .NET unpacks its own libraries to `%TEMP%\.net\Pixlama`.
 - **Writes where you choose** when you save a project or export a pack.
 - **Replaces `Pixlama.exe`** when you click Update.
 
-To remove Pixlama, delete `Pixlama.exe` and the `%LOCALAPPDATA%\Packsmith` folder. Save your exported packs and projects somewhere else first.
+To remove Pixlama, delete `Pixlama.exe` and the `%LOCALAPPDATA%\Pixlama` folder. Save your exported packs and projects somewhere else first.
 
 WebView2, the part of Windows that draws the page, is made by Microsoft and has its [own privacy rules](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).

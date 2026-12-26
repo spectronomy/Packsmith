@@ -9,8 +9,8 @@ namespace Pixlama;
 partial class Window {
  string RecentFile=>Path.Combine(home,"recent.json");
  string[] Recent(){
-  try{return JsonSerializer.Deserialize<string[]>(File.ReadAllText(RecentFile))
-   .Where(p=>Regex.IsMatch(p,@"^[A-Za-z]:[\\/].+\.packsmith$",RegexOptions.IgnoreCase)&&File.Exists(p)).Take(8).ToArray();}
+  try{return JsonSerializer.Deserialize<string[]>(File.ReadAllText(RecentFile)).Select(Moved)
+   .Where(p=>Regex.IsMatch(p,@"^[A-Za-z]:[\\/].+\.(pixlama|packsmith)$",RegexOptions.IgnoreCase)&&File.Exists(p)).Take(8).ToArray();}
   catch{return [];}
  }
  void Remember(string path){
@@ -39,7 +39,7 @@ partial class Window {
   var op=Str(q,"op");
   string dir=Path.Combine(home,"paint");
   if(op=="recipeRead"){
-   using var d=new OpenFileDialog{Filter=Ui.T("Рецепт Pixlama|*.packsmith.json;*.json","Pixlama recipe|*.packsmith.json;*.json")};
+   using var d=new OpenFileDialog{Filter=Ui.T("Рецепт Pixlama|*.pixlama.json;*.json","Pixlama recipe|*.pixlama.json;*.json")};
    if(d.ShowDialog(this)!=DialogResult.OK)return null;
    pendingRecipe=await Task.Run(()=>Recipe.Read(d.FileName));
    var signatures=await Task.Run(()=>packs.Values.Where(p=>!p.vanilla).ToDictionary(p=>p.id,p=>p.Fingerprint));
@@ -50,7 +50,7 @@ partial class Window {
    var r=pendingRecipe??throw new IOException(Ui.T("Откройте рецепт ещё раз.","Reopen the recipe."));
    return await Task.Run(()=>new{changes=r.Resolve(list,dir,false),r.meta,r.icon});
   }
-  using var save=new SaveFileDialog{Filter=Ui.T("Рецепт Pixlama|*.packsmith.json","Pixlama recipe|*.packsmith.json"),FileName="recipe.packsmith.json",DefaultExt="packsmith.json"};
+  using var save=new SaveFileDialog{Filter=Ui.T("Рецепт Pixlama|*.pixlama.json","Pixlama recipe|*.pixlama.json"),FileName="recipe.pixlama.json",DefaultExt="pixlama.json"};
   if(save.ShowDialog(this)!=DialogResult.OK)return null;
   if(!save.FileName.EndsWith(".json",StringComparison.OrdinalIgnoreCase))throw new IOException(Ui.T("Выберите файл .json","Choose a .json file."));
   if(list.Any(p=>save.FileName.StartsWith(p.path+"\\",StringComparison.OrdinalIgnoreCase)))throw new IOException(Ui.T("Сохраните рецепт вне исходных паков.","Save the recipe outside the source packs."));
@@ -144,7 +144,7 @@ sealed class Recipe {
   string temp=Path.Combine(Path.GetTempPath(),"Pixlama-"+Guid.NewGuid().ToString("N"));
   try{
    bool build=args[0]=="--build";
-   const string help="Pixlama --check recipe.packsmith.json base.zip [source.zip ...]\nPixlama --build recipe.packsmith.json output.zip base.zip [source.zip ...]";
+   const string help="Pixlama --check recipe.pixlama.json base.zip [source.zip ...]\nPixlama --build recipe.pixlama.json output.zip base.zip [source.zip ...]";
    if(args[0]=="--help"){Console.WriteLine(help);return true;}
    if(args.Length<(build?4:3))throw new IOException(help);
    var r=Read(args[1]);
