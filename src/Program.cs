@@ -71,10 +71,38 @@ partial class Window:Form{
   BackColor=web.DefaultBackgroundColor;MinimumSize=new(930,610); Size=new(1420,910);
   StartPosition=FormStartPosition.CenterScreen;
   WindowState=FormWindowState.Maximized;
+  LoadPlace();
   Controls.Add(web);
   Shown+=Init;
+  Move+=TrackPlace;Resize+=TrackPlace;
+  FormClosing+=SavePlace;
   FormClosing+=FlushOnClose;
   FormClosed+=(_,_)=>{web.Dispose();foreach(var p in packs.Values)p.Dispose();};
+ }
+ // the window opens on the monitor, in the place and at the size it had when it was closed
+ string Place=>Path.Combine(home,"window.txt");
+ Rectangle normal=new(-99999,0,1420,910); // off screen until the window has been unmaximized
+ bool maximized=true;
+ static bool Reachable(Rectangle r,Screen s)=>s.WorkingArea.Contains(r.X+r.Width/2,r.Y+15); // the title bar can be grabbed
+ void LoadPlace(){
+  try{
+   var n=File.ReadAllText(Place).Split(' ').Select(int.Parse).ToArray();
+   var r=new Rectangle(n[0],n[1],n[2],n[3]);
+   if(!Screen.AllScreens.Any(s=>Reachable(r,s)))return; // that monitor is gone
+   StartPosition=FormStartPosition.Manual;Bounds=normal=r;
+   if(n[4]==0){maximized=false;WindowState=FormWindowState.Normal;}
+  }catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is FormatException||e is OverflowException||e is IndexOutOfRangeException){}
+ }
+ void TrackPlace(object sender,EventArgs e){
+  if(WindowState==FormWindowState.Minimized)return;
+  maximized=WindowState==FormWindowState.Maximized;
+  if(!maximized)normal=Bounds;
+ }
+ void SavePlace(object sender,FormClosingEventArgs e){
+  var s=Screen.FromControl(this);var r=normal;var w=s.WorkingArea;
+  // dragged to another monitor and maximized there: the normal place is still on the first one
+  if(!Reachable(r,s))r.Location=new(w.X+Math.Max(0,(w.Width-r.Width)/2),w.Y+Math.Max(0,(w.Height-r.Height)/2));
+  try{Atomic(Place,$"{r.X} {r.Y} {r.Width} {r.Height} {(maximized?1:0)}");}catch(Exception ex) when(ex is IOException||ex is UnauthorizedAccessException){}
  }
  bool closing,flushed;
  async void FlushOnClose(object sender,FormClosingEventArgs e){

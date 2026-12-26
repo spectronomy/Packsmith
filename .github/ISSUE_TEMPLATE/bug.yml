@@ -14,7 +14,7 @@ body:
     attributes:
       label: Pixlama version
       description: Settings → Updates
-      placeholder: 0.8.4
+      placeholder: 0.8.5
     validations:
       required: true
   - type: input

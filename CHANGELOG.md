@@ -2,6 +2,10 @@
 
 Files for every version are on the [releases page](https://github.com/spectronomy/Pixlama/releases).
 
+## 0.8.5 · December 26, 2026
+
+- Fixed a bug: the program always opened on the main monitor. It now remembers the monitor, the position and the size of its window.
+
 ## 0.8.4 · December 26, 2026
 
 - Fixed a bug: after the program was renamed, its data folder was still called `Packsmith`. It is now `%LOCALAPPDATA%\Pixlama`, and your projects, settings and downloads move there by themselves.
