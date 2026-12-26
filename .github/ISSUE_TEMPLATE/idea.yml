@@ -2,6 +2,9 @@ name: I have an idea
 description: Something Pixlama could do or do better
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: "![I have an idea](https://raw.githubusercontent.com/spectronomy/Pixlama/main/docs/images/pages/idea.webp)"
   - type: textarea
     id: idea
     attributes:

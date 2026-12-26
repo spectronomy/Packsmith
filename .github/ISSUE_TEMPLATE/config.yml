@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Docs
+    url: https://www.spectralmods.org/pixlama/docs
+    about: Every button with pictures, and what to do when something is wrong
   - name: Pixlama website
     url: https://www.spectralmods.org/pixlama
     about: What the program does, with short clips and answers

@@ -1,4 +1,4 @@
-# Contributing
+<p align="center"><img src="docs/images/pages/contributing.webp" alt="Contributing. How to change Pixlama" width="100%"></p>
 
 Bugs, ideas and fixes are welcome, in English or Russian.
 
@@ -27,10 +27,30 @@ Your changes are shared under the same [license](LICENSE) as Pixlama, and you ke
 
 This part is for the maintainer.
 
-1. Raise the version in `src/Pixlama.csproj` and `src/package.json`, add the changes to `src/welcome.js` and [CHANGELOG.md](CHANGELOG.md).
+1. Raise the version in `src/Pixlama.csproj` and `src/package.json`, add the changes to `src/welcome.js` and [CHANGELOG.md](CHANGELOG.md). Put the banner of the version in `docs/images/versions`. If there is none yet, use `new.webp`.
 2. Run `./build.ps1` in `src`.
 3. Publish both files. Pixlama updates itself by these exact names:
 
 ```powershell
-gh release create v0.0.0 ../Release/Pixlama.exe ../Release/Pixlama.exe.sha256 --title "Pixlama 0.0.0" --notes "- What changed"
+gh release create v0.0.0 ../Release/Pixlama.exe ../Release/Pixlama.exe.sha256 --title "Pixlama 0.0.0" --notes-file notes.md
 ```
+
+Write `notes.md` like this:
+
+```markdown
+### ![Pixlama 0.0.0](https://raw.githubusercontent.com/spectronomy/Pixlama/main/docs/images/versions/0.0.0.webp)
+
+## What's new
+
+- What changed
+
+## Что нового
+
+- Что изменилось
+
+## Windows x64
+
+Download button, docs and SHA-256, as in the last release
+```
+
+The program shows these notes in Settings → Updates as plain text. It skips headings and everything under **Windows x64**, so pictures and links go only there.

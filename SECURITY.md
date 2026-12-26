@@ -1,4 +1,4 @@
-# Security
+<p align="center"><img src="docs/images/pages/security.webp" alt="Security. What Pixlama can reach and where it is in the code" width="100%"></p>
 
 ## Report a problem
 

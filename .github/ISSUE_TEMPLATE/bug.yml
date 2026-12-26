@@ -2,6 +2,9 @@ name: Something is broken
 description: Pixlama crashes, shows the wrong thing or exports a bad pack
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: "![Report a bug](https://raw.githubusercontent.com/spectronomy/Pixlama/main/docs/images/pages/bug.webp)"
   - type: textarea
     id: what
     attributes:

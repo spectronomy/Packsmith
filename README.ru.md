@@ -4,10 +4,11 @@
 
 <p align="center">
   <a href="https://github.com/spectronomy/Pixlama/releases/latest/download/Pixlama.exe"><img src="docs/images/download.png" alt="Скачать Pixlama для Windows" height="48"></a>
+  <a href="https://www.spectralmods.org/pixlama/docs"><img src="docs/images/pages/button-docsru.png" alt="Документация" height="48"></a>
+  <a href="https://www.spectralmods.org/pixlama"><img src="docs/images/pages/button-websiteru.png" alt="Сайт" height="48"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.spectralmods.org/pixlama">Сайт</a> ·
   <a href="README.md">English</a> ·
   <a href="docs/guide.ru.md">Руководство</a> ·
   <a href="#это-безопасно">Это безопасно?</a> ·
@@ -22,7 +23,7 @@
 
 <p align="center"><sub>В ролике: Minecraft, <a href="https://modrinth.com/resourcepack/resprited">Resprited</a> от Infernalizard и <a href="https://modrinth.com/resourcepack/reimagined">Reimagined</a> от Reijvi.</sub></p>
 
-## Что умеет
+## <img align="left" src="docs/images/pages/tile-can.png" alt="" width="32">Что умеет
 
 - **Переносить пак целиком.** Добавить недостающее, заменить старое или всё сразу. Твои правки остаются, один Ctrl+Z отменяет перенос.
 - **Рисовать текстуры.** Карандаш, ластик, заливка и пипетка прямо на текстуре.
@@ -32,15 +33,17 @@
 
 Паки, из которых ты собираешь, не меняются: результат сохраняется новым ZIP или папкой.
 
-## Как начать
+## <img align="left" src="docs/images/pages/tile-start.png" alt="" width="32">Как начать
 
 1. Скачай [Pixlama.exe](https://github.com/spectronomy/Pixlama/releases/latest/download/Pixlama.exe). Устанавливать ничего не нужно, просто открой.
 2. Выбери пак, с которого начнёшь, и добавь те, откуда хочешь взять блоки.
-3. Все кнопки описаны в [руководстве](docs/guide.ru.md).
+3. Все кнопки описаны в [руководстве](docs/guide.ru.md) на русском и в [документации](https://www.spectralmods.org/pixlama/docs) с картинками, она на английском.
+
+Pixlama запускается на английском. Русский включается кнопкой на главном экране.
 
 Нужны 64-битная Windows и [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), в Windows 11 он уже есть. Pixlama рассчитана на паки для Minecraft Java 1.20.1 и новее.
 
-## Это безопасно?
+## <img align="left" src="docs/images/pages/tile-safe.png" alt="" width="32">Это безопасно?
 
 Спрашивать так про .exe из интернета правильно. Весь код программы лежит в папке [`src`](src), его можно проверить.
 
@@ -63,7 +66,7 @@ Get-FileHash .\Pixlama.exe
 
 В [SECURITY.md](SECURITY.md) показано, где это в коде.
 
-## Собрать самому
+## <img align="left" src="docs/images/pages/tile-build.png" alt="" width="32">Собрать самому
 
 Нужны 64-битная Windows, [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) и [Node.js 22](https://nodejs.org) или новее.
 
@@ -79,11 +82,11 @@ npm test
 
 Как всё устроено внутри, написано в [src/README.md](src/README.md), правила для правок в [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Нашёл баг или есть идея?
+## <img align="left" src="docs/images/pages/tile-bug.png" alt="" width="32">Нашёл баг или есть идея?
 
 [Создай обращение](https://github.com/spectronomy/Pixlama/issues/new/choose), можно на русском.
 
-## Лицензия
+## <img align="left" src="docs/images/pages/tile-license.png" alt="" width="32">Лицензия
 
 Pixlama распространяется по [Spectral Community License 1.0](LICENSE). Коротко:
 

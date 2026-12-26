@@ -1,4 +1,4 @@
-# How Pixlama is built
+<p align="center"><img src="../docs/images/pages/source.webp" alt="Source code. How the program fits together" width="100%"></p>
 
 Pixlama is one `.exe`. The window, files and network are C# on .NET 8. Everything you see inside the window is a web page in WebView2, written in plain JavaScript without a framework.
 

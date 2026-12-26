@@ -1,3 +1,5 @@
+![Your change](https://raw.githubusercontent.com/spectronomy/Pixlama/main/docs/images/pages/change.webp)
+
 **What changed and why**
 
 

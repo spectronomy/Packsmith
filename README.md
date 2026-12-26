@@ -4,10 +4,11 @@
 
 <p align="center">
   <a href="https://github.com/spectronomy/Pixlama/releases/latest/download/Pixlama.exe"><img src="docs/images/download.png" alt="Download Pixlama for Windows" height="48"></a>
+  <a href="https://www.spectralmods.org/pixlama/docs"><img src="docs/images/pages/button-docs.png" alt="Docs" height="48"></a>
+  <a href="https://www.spectralmods.org/pixlama"><img src="docs/images/pages/button-website.png" alt="Website" height="48"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.spectralmods.org/pixlama">Website</a> ·
   <a href="README.ru.md">Русский</a> ·
   <a href="CHANGELOG.md">What's new</a> ·
   <a href="#is-it-safe">Is it safe?</a> ·
@@ -22,7 +23,7 @@ You like the barrel from one resource pack and the crafting table from another. 
 
 <p align="center"><sub>On screen: Minecraft, <a href="https://modrinth.com/resourcepack/resprited">Resprited</a> by Infernalizard and <a href="https://modrinth.com/resourcepack/reimagined">Reimagined</a> by Reijvi.</sub></p>
 
-## What you can do
+## <img align="left" src="docs/images/pages/tile-can.png" alt="" width="32">What you can do
 
 <table>
   <tr>
@@ -53,16 +54,18 @@ You like the barrel from one resource pack and the crafting table from another. 
 
 You can also find packs on Modrinth and CurseForge without leaving the program, see your pack on the blocks of any Java release, or start a new pack from nothing. The packs you mix stay as they are: your result is saved as a new ZIP or folder.
 
-## Get started
+## <img align="left" src="docs/images/pages/tile-start.png" alt="" width="32">Get started
 
 1. Download [Pixlama.exe](https://github.com/spectronomy/Pixlama/releases/latest/download/Pixlama.exe). There is nothing to install, just open it.
 2. Pick the pack you want to start from, then add the ones you want to take blocks from.
 
 You need 64-bit Windows and [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which Windows 11 already has. Pixlama is made for packs for Minecraft Java 1.20.1 and newer.
 
-Every button is explained in the [guide](docs/guide.ru.md). It is only in Russian for now. The program itself speaks English and Russian: the switch is on the home screen.
+Every button is explained in the [docs](https://www.spectralmods.org/pixlama/docs), with pictures. New here? Start with [your first pack](https://www.spectralmods.org/pixlama/docs/first-pack).
 
-## Is it safe?
+Pixlama starts in English and speaks Russian too: the switch is on the home screen. There is a [guide in Russian](docs/guide.ru.md) as well.
+
+## <img align="left" src="docs/images/pages/tile-safe.png" alt="" width="32">Is it safe?
 
 It's right to ask that about an .exe from the internet. The whole program is in [`src`](src), so you can check.
 
@@ -85,7 +88,7 @@ Pixlama itself has no account, no ads and no tracking code. CurseForge is the us
 
 [SECURITY.md](SECURITY.md) shows where each of these is in the code.
 
-## Build it yourself
+## <img align="left" src="docs/images/pages/tile-build.png" alt="" width="32">Build it yourself
 
 You need 64-bit Windows, [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and [Node.js 22](https://nodejs.org) or newer.
 
@@ -101,11 +104,11 @@ npm test
 
 The window is C# on .NET 8, everything inside it is plain JavaScript with three.js and CodeMirror. [src/README.md](src/README.md) shows how it fits together, [CONTRIBUTING.md](CONTRIBUTING.md) has the rules for changes.
 
-## Found a bug or have an idea?
+## <img align="left" src="docs/images/pages/tile-bug.png" alt="" width="32">Found a bug or have an idea?
 
 [Open an issue](https://github.com/spectronomy/Pixlama/issues/new/choose). Russian and English are both fine.
 
-## License
+## <img align="left" src="docs/images/pages/tile-license.png" alt="" width="32">License
 
 Pixlama is shared under the [Spectral Community License 1.0](LICENSE). In short:
 
